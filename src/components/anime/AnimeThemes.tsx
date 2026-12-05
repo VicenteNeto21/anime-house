@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Music, Disc3, ExternalLink, Copy, Check, ChevronDown } from 'lucide-react';
 import SegmentedControl, { type SegmentedOption } from '@/components/ui/SegmentedControl';
 import type { AnimeThemesData } from '@/lib/jikan';
@@ -79,9 +80,10 @@ function ThemeListCard({
     try {
       await navigator.clipboard.writeText(text);
       setCopiedIdx(idx);
+      toast.success('Música copiada para a área de transferência!');
       setTimeout(() => setCopiedIdx((prev) => (prev === idx ? null : prev)), 2000);
     } catch {
-      // Clipboard indisponível
+      toast.error('Não foi possível copiar o nome da música.');
     }
   };
 

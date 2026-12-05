@@ -13,8 +13,9 @@ import AnimeThemes from '@/components/anime/AnimeThemes';
 import MultiSourceStats from '@/components/anime/MultiSourceStats';
 import AnimeScoreChart from '@/components/anime/AnimeScoreChart';
 import AnimeAdaptationCard from '@/components/anime/AnimeAdaptationCard';
+import AnimeFillerGuide from '@/components/anime/AnimeFillerGuide';
 import { ADSENSE_SLOTS } from '@/lib/adsense';
-import { getAnimeThemes } from '@/lib/jikan';
+import { getAnimeThemes, getAnimeEpisodeGuide } from '@/lib/jikan';
 import { getMultiSourceStats } from '@/lib/multiSource';
 import { Star, List, Flame, Heart, Tv, Globe, ExternalLink } from 'lucide-react';
 
@@ -51,9 +52,10 @@ export default async function AnimeDetailsPage({
     notFound();
   }
 
-  const [themes, multiData] = await Promise.all([
+  const [themes, multiData, episodeGuide] = await Promise.all([
     getAnimeThemes(anime.malId),
     getMultiSourceStats(anime),
+    getAnimeEpisodeGuide(anime.malId),
   ]);
 
   // 2. Dados Estruturados (Schema.org) para o Robô do Google
@@ -533,6 +535,8 @@ export default async function AnimeDetailsPage({
             <AnimeThemes themes={themes} animeTitle={anime.title} />
 
             <AnimeAdaptationCard adaptations={anime.adaptations} source={anime.source} />
+
+            <AnimeFillerGuide guide={episodeGuide} />
 
             {/* 4. Recommendations (Novo) */}
             {anime.recommendations && anime.recommendations.length > 0 && (

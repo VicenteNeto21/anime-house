@@ -6,8 +6,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
 };
-import { Suspense } from "react";
 import { Archivo_Black, Sora } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -67,6 +67,7 @@ export default function RootLayout({
             </main>
             <Footer />
             <CookieConsent />
+            <Toaster theme="dark" position="bottom-right" richColors closeButton />
           </LibraryProvider>
         </Providers>
       </body>

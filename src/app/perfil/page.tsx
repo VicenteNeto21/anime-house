@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
+import { toast } from 'sonner';
 import { AniListAPI } from '@/lib/api';
 import { ButtonLink } from '@/components/ui/Button';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -340,9 +341,11 @@ export default function ProfilePage() {
             ),
           }))
         );
+        toast.success(`Progresso atualizado para Ep ${data.SaveMediaListEntry.progress}!`);
       }
     } catch (err) {
       console.error('Erro ao atualizar progresso:', err);
+      toast.error('Erro ao atualizar episódio na AniList.');
     } finally {
       setUpdatingId(null);
     }
@@ -378,9 +381,11 @@ export default function ProfilePage() {
             ),
           }))
         );
+        toast.success(newScore > 0 ? `Nota ${newScore} salva na AniList!` : 'Nota removida!');
       }
     } catch (err) {
       console.error('Erro ao atualizar nota:', err);
+      toast.error('Erro ao salvar nota na AniList.');
     } finally {
       setUpdatingId(null);
     }
@@ -424,6 +429,7 @@ export default function ProfilePage() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+    toast.success(`Lista exportada em ${format.toUpperCase()}!`);
   };
 
   const handleLogout = async () => {
