@@ -8,6 +8,8 @@ import EpisodeList from '@/components/anime/EpisodeList';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
+import AdBanner from '@/components/ads/AdBanner';
+import { ADSENSE_SLOTS } from '@/lib/adsense';
 import { Star, List, Flame, Heart, Tv, Play } from 'lucide-react';
 
 export const revalidate = 86400; // Cache ISR por 24 horas
@@ -504,6 +506,8 @@ export default async function AnimeDetailsPage({
                 </p>
               </div>
             </section>
+
+            <AdBanner slot={ADSENSE_SLOTS.animeDetail} format="auto" />
 
             {/* 4. Recommendations (Novo) */}
             {anime.recommendations && anime.recommendations.length > 0 && (

@@ -6,6 +6,8 @@ import CalendarSection from '@/components/anime/CalendarSection';
 import { AniListAPI } from '@/lib/api';
 import AnimeCard from '@/components/anime/AnimeCard';
 import NewsSection from '@/components/anime/NewsSection';
+import AdBanner from '@/components/ads/AdBanner';
+import { ADSENSE_SLOTS } from '@/lib/adsense';
 
 export const revalidate = 3600; // Cache ISR por 1 hora para TTFB ultra-rápido no Edge CDN
 
@@ -69,6 +71,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
           <RecentSection page={currentPage} />
         </Suspense>
 
+        <div className="container mx-auto px-4 lg:px-8">
+          <AdBanner slot={ADSENSE_SLOTS.homeMid} format="horizontal" />
+        </div>
+
         <Suspense fallback={<SectionSkeleton />}>
           <NewsSection />
         </Suspense>
@@ -76,6 +82,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
         <Suspense fallback={<SectionSkeleton />}>
           <TopRanking />
         </Suspense>
+
+        <div className="container mx-auto px-4 lg:px-8">
+          <AdBanner slot={ADSENSE_SLOTS.homeBottom} format="auto" />
+        </div>
       </div>
     </div>
   );

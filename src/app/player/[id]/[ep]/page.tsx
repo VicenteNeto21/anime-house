@@ -16,6 +16,8 @@ import TorrentModal from '@/components/player/TorrentModal';
 import PlayerControlsBar from '@/components/player/PlayerControlsBar';
 import EpisodeSidebar from '@/components/player/EpisodeSidebar';
 import NextEpisodeCountdown from '@/components/player/NextEpisodeCountdown';
+import AdBanner from '@/components/ads/AdBanner';
+import { ADSENSE_SLOTS } from '@/lib/adsense';
 import { 
   AlertTriangle, 
   VideoOff, 
@@ -584,6 +586,9 @@ export default function PlayerPage() {
                 </div>
               </div>
             </div>
+
+            {/* AdSense Banner (abaixo do player e metadados, em conformidade com as políticas) */}
+            <AdBanner slot={ADSENSE_SLOTS.playerBelow} format="horizontal" />
 
             {/* Official Streams (collapsible) */}
             {anime.externalLinks && anime.externalLinks.filter((l) => l.type === 'STREAMING').length > 0 && (

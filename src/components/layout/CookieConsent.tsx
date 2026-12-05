@@ -19,6 +19,13 @@ export default function CookieConsent() {
 
   const acceptCookies = () => {
     localStorage.setItem('ah_cookie_consent', 'accepted');
+    window.dispatchEvent(new CustomEvent('ah:cookie-consent-updated', { detail: 'accepted' }));
+    setIsVisible(false);
+  };
+
+  const rejectCookies = () => {
+    localStorage.setItem('ah_cookie_consent', 'rejected');
+    window.dispatchEvent(new CustomEvent('ah:cookie-consent-updated', { detail: 'rejected' }));
     setIsVisible(false);
   };
 
@@ -48,10 +55,10 @@ export default function CookieConsent() {
             Aceitar tudo
           </button>
           <button
-            onClick={() => setIsVisible(false)}
+            onClick={rejectCookies}
             className="px-6 py-3 bg-white/5 hover:bg-white/10 text-slate-300 font-bold rounded-2xl border border-white/10 transition-all active:scale-95"
           >
-            Fechar
+            Apenas essenciais
           </button>
         </div>
       </div>

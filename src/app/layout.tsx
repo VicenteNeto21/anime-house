@@ -7,13 +7,13 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 import { Suspense } from "react";
-import Script from "next/script";
 import { Archivo_Black, Sora } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import CookieConsent from "@/components/layout/CookieConsent";
 import ConsoleEasterEgg from "@/components/ConsoleEasterEgg";
+import AdSenseScript from "@/components/ads/AdSenseScript";
 
 import { LibraryProvider } from "@/context/LibraryContext";
 import { Providers } from "@/components/Providers";
@@ -54,13 +54,10 @@ export default function RootLayout({
     <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <head>
         <link rel="dns-prefetch" href="https://graphql.anilist.co" />
+        <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
       </head>
       <body className={`${sora.variable} ${archivoBlack.variable} min-h-screen flex flex-col`}>
-        <Script
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9879597043409013"
-          strategy="lazyOnload"
-          crossOrigin="anonymous"
-        />
+        <AdSenseScript />
         <Providers>
           <LibraryProvider>
             <ConsoleEasterEgg />

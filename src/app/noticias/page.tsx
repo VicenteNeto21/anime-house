@@ -2,6 +2,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { NewsAPI } from '@/lib/api';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
+import AdBanner from '@/components/ads/AdBanner';
+import { ADSENSE_SLOTS } from '@/lib/adsense';
 import { ChevronRight, ArrowLeft, ArrowRight, Newspaper } from 'lucide-react';
 
 export const metadata = {
@@ -142,6 +144,9 @@ export default async function NoticiasPage({
             <p className="text-slate-500 font-bold uppercase tracking-widest">Nenhuma notícia encontrada.</p>
           </div>
         )}
+
+        {/* AdSense Banner */}
+        <AdBanner slot={ADSENSE_SLOTS.news} format="horizontal" className="mt-12" />
 
         {/* Newsletter Section */}
         <div className="mt-20 p-12 bg-blue-600/5 border border-blue-600/10 rounded-3xl text-center relative overflow-hidden">

@@ -5,6 +5,8 @@ import { AniListAPI } from '@/lib/api';
 import Image from 'next/image';
 import Link from 'next/link';
 import { CalendarDays, LayoutGrid, ListFilter, Bell, ChevronRight } from 'lucide-react';
+import AdBanner from '@/components/ads/AdBanner';
+import { ADSENSE_SLOTS } from '@/lib/adsense';
 
 interface AiringScheduleItem {
   id: number;
@@ -282,6 +284,8 @@ export default function CalendarPage() {
           Nenhum lançamento previsto para este dia.
         </div>
       )}
+
+      <AdBanner slot={ADSENSE_SLOTS.calendar} format="horizontal" className="mt-12" />
     </main>
   );
 }
