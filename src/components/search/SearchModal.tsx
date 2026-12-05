@@ -11,6 +11,32 @@ interface SearchModalProps {
   onClose: () => void;
 }
 
+const ANIME_SYNONYMS: Record<string, string> = {
+  snk: 'Shingeki no Kyojin',
+  aot: 'Attack on Titan',
+  kny: 'Kimetsu no Yaiba',
+  bnha: 'Boku no Hero Academia',
+  mha: 'My Hero Academia',
+  jjk: 'Jujutsu Kaisen',
+  csm: 'Chainsaw Man',
+  tensura: 'Tensei shitara Slime Datta Ken',
+  slime: 'Tensei shitara Slime Datta Ken',
+  danmachi: 'Dungeon ni Deai wo Motomeru',
+  oregairu: 'Yahari Ore no Seishun Love Comedy',
+  konosuba: 'Kono Subarashii Sekai ni Shukufuku wo',
+  fmab: 'Fullmetal Alchemist Brotherhood',
+  opm: 'One Punch Man',
+  sao: 'Sword Art Online',
+  rezero: 'Re:Zero kara Hajimeru Isekai Seikatsu',
+  'blue box': 'Ao no Hako',
+  frieren: 'Sousou no Frieren',
+};
+
+function expandSearchQuery(raw: string): string {
+  const normalized = raw.trim().toLowerCase();
+  return ANIME_SYNONYMS[normalized] || raw.trim();
+}
+
 export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Anime[]>([]);
@@ -26,7 +52,8 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
     }
     setLoading(true);
     try {
-      const data = await AniListAPI.search(q);
+      const effectiveQuery = expandSearchQuery(q);
+      const data = await AniListAPI.search(effectiveQuery);
       setResults(data);
       setSelectedIndex(-1);
     } catch (error) {
@@ -151,6 +178,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {[
                   { href: '/lista', label: 'Catálogo de Animes' },
+                  { href: '/buscar-cena', label: 'Buscar por Cena (Print)' },
                   { href: '/lista?sort=POPULARITY_DESC', label: 'Top 100 Populares' },
                   { href: '/calendario', label: 'Calendário Semanal' },
                   { href: '/generos', label: 'Explorar Gêneros' },

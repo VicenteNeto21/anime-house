@@ -3,7 +3,8 @@ import AnimeCard from '@/components/anime/AnimeCard';
 import ListFilters from '@/components/anime/ListFilters';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Star, Play, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Star, Play } from 'lucide-react';
+import Pagination from '@/components/ui/Pagination';
 
 export default async function ListPage({
   searchParams,
@@ -126,48 +127,13 @@ export default async function ListPage({
 
 
       {/* Pagination */}
-      <div className="mt-20 flex items-center justify-center gap-2">
-        {page > 1 && (
-          <Link
-            href={`${paginationBaseUrl}&page=${page - 1}`}
-            aria-label="Página anterior"
-            className="w-10 h-10 rounded-full flex items-center justify-center bg-slate-900 border border-white/5 text-white/50 hover:text-white transition-all"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </Link>
-        )}
-
-        {Array.from({ length: Math.min(5, pageInfo?.lastPage || 5) }, (_, i) => {
-          let p = page - 2 + i;
-          if (page <= 2) p = i + 1;
-          if (pageInfo?.lastPage && p > pageInfo.lastPage) return null;
-          if (p <= 0) return null;
-          
-          return (
-            <Link
-              key={p}
-              href={`${paginationBaseUrl}&page=${p}`}
-              className={`w-10 h-10 rounded-full flex items-center justify-center text-[12px] font-bold transition-all border ${
-                p === page 
-                  ? 'bg-blue-600 text-white border-blue-500' 
-                  : 'bg-slate-900 border-white/5 text-white/50 hover:bg-slate-800 hover:text-white'
-              }`}
-            >
-              {p}
-            </Link>
-          );
-        })}
-
-        {pageInfo?.hasNextPage && (
-          <Link
-            href={`${paginationBaseUrl}&page=${page + 1}`}
-            aria-label="Próxima página"
-            className="w-10 h-10 rounded-full flex items-center justify-center bg-slate-900 border border-white/5 text-white/50 hover:text-white transition-all"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </Link>
-        )}
-      </div>
+      <Pagination
+        currentPage={page}
+        totalPages={pageInfo?.lastPage}
+        hasNextPage={pageInfo?.hasNextPage}
+        baseUrl={paginationBaseUrl}
+        className="mt-16"
+      />
     </main>
   );
 }

@@ -180,6 +180,15 @@ function ThemeListCard({
                   Spotify
                   <ExternalLink className="w-2.5 h-2.5" />
                 </a>
+                <a
+                  href={`https://animethemes.moe/search?q=${encodeURIComponent(parsed.title)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-[10px] font-bold uppercase tracking-wider transition-colors"
+                >
+                  AnimeThemes (HD)
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </a>
               </div>
             </li>
           );
@@ -204,7 +213,57 @@ export default function AnimeThemes({ themes, animeTitle }: AnimeThemesProps) {
   const [filter, setFilter] = useState<'all' | 'op' | 'ed'>('all');
 
   if (!themes || (themes.openings.length === 0 && themes.endings.length === 0)) {
-    return null;
+    const fallbackQuery = encodeURIComponent(`${animeTitle} opening ending`);
+    return (
+      <section id="anime-themes">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+          <h2 className="text-xl font-black text-white uppercase tracking-widest flex items-center gap-3">
+            <span className="w-1.5 h-6 bg-blue-600 rounded-full" />
+            Trilhas Sonoras (OP / ED)
+          </h2>
+        </div>
+
+        <div className="bg-slate-900/40 border border-white/5 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-bold text-white">
+              Aberturas e Encerramentos de {animeTitle}
+            </p>
+            <p className="text-xs text-slate-400 mt-1">
+              Acesse os temas musicais e vídeos creditless em 1 clique nas plataformas oficiais.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <a
+              href={`https://music.youtube.com/search?q=${fallbackQuery}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 text-blue-400 text-[10px] font-bold uppercase tracking-wider transition-colors"
+            >
+              YouTube Music
+              <ExternalLink className="w-3 h-3" />
+            </a>
+            <a
+              href={`https://open.spotify.com/search/${fallbackQuery}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1DB954]/15 hover:bg-[#1DB954]/25 text-[#1DB954] text-[10px] font-bold uppercase tracking-wider transition-colors"
+            >
+              Spotify
+              <ExternalLink className="w-3 h-3" />
+            </a>
+            <a
+              href={`https://animethemes.moe/search?q=${encodeURIComponent(animeTitle)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 text-[10px] font-bold uppercase tracking-wider transition-colors"
+            >
+              AnimeThemes (HD)
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+        </div>
+      </section>
+    );
   }
 
   const showOpenings = themes.openings.length > 0 && (filter === 'all' || filter === 'op');

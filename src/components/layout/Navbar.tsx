@@ -22,6 +22,7 @@ import {
   Tags,
   Calendar,
   Trophy,
+  Camera,
 } from 'lucide-react';
 
 export default function Navbar() {
@@ -72,6 +73,7 @@ export default function Navbar() {
     { href: '/lista', label: 'Lista de Animes' },
     { href: '/generos', label: 'Gêneros' },
     { href: '/calendario', label: 'Calendário' },
+    { href: '/buscar-cena', label: 'Buscar Cena' },
     { href: '/lista?sort=POPULARITY_DESC', label: 'Top 100' },
     { href: `/lista?year=${currentYear}&season=${currentSeason}`, label: 'Temporada' },
   ];
@@ -82,6 +84,7 @@ export default function Navbar() {
     { href: '/lista', label: 'Lista de Animes', icon: List },
     { href: '/generos', label: 'Gêneros', icon: Tags },
     { href: '/calendario', label: 'Calendário', icon: Calendar },
+    { href: '/buscar-cena', label: 'Buscar Cena', icon: Camera },
     { href: '/lista?sort=POPULARITY_DESC', label: 'Top 100', icon: Trophy },
     ...(user
       ? [{ href: '/perfil', label: 'Meu Perfil', icon: User }]

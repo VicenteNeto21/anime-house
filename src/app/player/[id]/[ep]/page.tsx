@@ -16,6 +16,8 @@ import TorrentModal from '@/components/player/TorrentModal';
 import PlayerControlsBar from '@/components/player/PlayerControlsBar';
 import EpisodeSidebar from '@/components/player/EpisodeSidebar';
 import NextEpisodeCountdown from '@/components/player/NextEpisodeCountdown';
+import ReportEpisodeModal from '@/components/player/ReportEpisodeModal';
+import UnreleasedEpisodeBanner from '@/components/player/UnreleasedEpisodeBanner';
 import AdBanner from '@/components/ads/AdBanner';
 import { ADSENSE_SLOTS } from '@/lib/adsense';
 import { 
@@ -80,8 +82,9 @@ export default function PlayerPage() {
   const [aniskip, setAniskip] = useState<SkipTime[]>([]);
   const [showNextCountdown, setShowNextCountdown] = useState(false);
 
-  // Torrent state
+  // Torrent & Report state
   const [showTorrentModal, setShowTorrentModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
   const [webtorMagnet, setWebtorMagnet] = useState<string | null>(null);
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -97,6 +100,33 @@ export default function PlayerPage() {
           if (data) {
             setAnime(data);
             document.title = `${data.title} - Episódio ${currentEp} | Anime House`;
+
+            // Enriquecer lista de episódios com títulos e thumbnails do Ani.zip sem travar o player
+            fetch(`/api/anizip?anilistId=${animeIdNum}`)
+              .then((r) => (r.ok ? r.json() : null))
+              .then((zipData: { episodes?: Array<{ episodeNumber: number; title: string; thumbnail?: string }> } | null) => {
+                const zipEps = zipData?.episodes;
+                if (!zipEps || zipEps.length === 0) return;
+
+                setAnime((prev) => {
+                  if (!prev) return prev;
+                  const total = Number(prev.episodesReleased) || Number(prev.episodes) || zipEps.length;
+                  const merged = Array.from({ length: total }, (_, i) => {
+                    const epNum = i + 1;
+                    const existing = prev.streamingEpisodes?.[i];
+                    const zip = zipEps.find((z) => z.episodeNumber === epNum);
+                    return {
+                      title: zip?.title
+                        ? `Episode ${epNum} - ${zip.title}`
+                        : existing?.title || `Episódio ${epNum}`,
+                      thumbnail: existing?.thumbnail || zip?.thumbnail || '',
+                      url: existing?.url || '',
+                    };
+                  });
+                  return { ...prev, streamingEpisodes: merged };
+                });
+              })
+              .catch(() => {});
           } else {
             setError('Anime não encontrado.');
           }
@@ -451,6 +481,18 @@ export default function PlayerPage() {
         <div className={`mt-4 flex flex-col ${isTheaterMode ? '' : 'lg:flex-row'} gap-6`}>
           {/* ─── Main Player Area ─── */}
           <div className={`flex-1 min-w-0 flex flex-col gap-4 ${isLightsOff ? 'relative z-50' : ''}`}>
+            {/* Banner de episódio ainda não lançado */}
+            {anime.status === 'Em Lançamento' &&
+              ((anime.nextAiringEpisode && currentEp >= anime.nextAiringEpisode.episode) ||
+                (Number(anime.episodesReleased) > 0 && currentEp > Number(anime.episodesReleased))) && (
+                <UnreleasedEpisodeBanner
+                  currentEp={currentEp}
+                  episodesReleased={Number(anime.episodesReleased) || 0}
+                  nextAiringEpisode={anime.nextAiringEpisode}
+                  onGoToLatest={(ep) => goToEp(ep)}
+                />
+              )}
+
             {/* Player Container */}
             <div className="relative z-10 w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 group">
               {displaySources.length === 0 ? (
@@ -539,6 +581,7 @@ export default function PlayerPage() {
               onToggleLightsOff={() => setIsLightsOff(!isLightsOff)}
               sidebarOpen={sidebarOpen}
               onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
+              onOpenReportModal={() => setShowReportModal(true)}
             />
 
             {/* Episode Title & Metadata Card */}
@@ -713,6 +756,18 @@ export default function PlayerPage() {
         }
         currentEp={currentEp}
       />
+
+      {/* Report Episode Modal */}
+      {anime && (
+        <ReportEpisodeModal
+          isOpen={showReportModal}
+          onClose={() => setShowReportModal(false)}
+          animeId={Number(anime.id)}
+          animeTitle={anime.title}
+          episode={currentEp}
+          activeSourceId={activeSource}
+        />
+      )}
     </div>
   );
 }

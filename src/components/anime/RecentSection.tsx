@@ -1,7 +1,8 @@
 import { AniListAPI } from '@/lib/api';
 import Link from 'next/link';
 import EpisodeCard from './EpisodeCard';
-import { PlayCircle, ChevronRight, ChevronLeft } from 'lucide-react';
+import Pagination from '@/components/ui/Pagination';
+import { PlayCircle, ChevronRight } from 'lucide-react';
 
 interface RecentSectionProps {
   page?: number;
@@ -13,19 +14,9 @@ export default async function RecentSection({ page = 1 }: RecentSectionProps) {
 
   if (!activeAnimes || activeAnimes.length === 0) return null;
 
-  // Gerar array de páginas para a paginação numerada
+  // Gerar dados para a paginação padronizada
   const totalPages = pageInfo?.lastPage || 1;
   const current = pageInfo?.currentPage || 1;
-  
-  const getPages = () => {
-    const pages = [];
-    const start = Math.max(1, current - 2);
-    const end = Math.min(totalPages, start + 4);
-    for (let i = start; i <= end; i++) {
-      if (i > 0 && i <= totalPages) pages.push(i);
-    }
-    return pages;
-  };
 
   return (
     <section className="py-12">
@@ -50,47 +41,15 @@ export default async function RecentSection({ page = 1 }: RecentSectionProps) {
           ))}
         </div>
 
-        {/* Numbered Pagination Bar - Circle Style */}
-        <div className="mt-16 flex flex-col items-center gap-6">
-          <div className="flex items-center gap-2">
-            {current > 1 && (
-              <Link 
-                href={`/?page=${current - 1}`}
-                scroll={false}
-                aria-label="Página anterior"
-                className="w-10 h-10 flex items-center justify-center bg-slate-900 border border-white/5 text-white/50 hover:text-white hover:border-blue-500/50 hover:scale-110 rounded-full transition-all duration-300"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </Link>
-            )}
-
-            {getPages().map(p => (
-              <Link
-                key={p}
-                href={`/?page=${p}`}
-                scroll={false}
-                className={`w-10 h-10 flex items-center justify-center rounded-full text-[12px] font-black transition-all duration-300 border ${
-                  p === current 
-                    ? 'bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-600/30 scale-110 z-10' 
-                    : 'bg-slate-900 border-white/5 text-white/50 hover:bg-slate-800 hover:text-white hover:scale-105'
-                }`}
-              >
-                {p}
-              </Link>
-            ))}
-
-            {pageInfo?.hasNextPage && (
-              <Link 
-                href={`/?page=${current + 1}`}
-                scroll={false}
-                aria-label="Próxima página"
-                className="w-10 h-10 flex items-center justify-center bg-slate-900 border border-white/5 text-white/50 hover:text-white hover:border-blue-500/50 hover:scale-110 rounded-full transition-all duration-300"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            )}
-          </div>
-        </div>
+        {/* Paginação padronizada */}
+        <Pagination
+          currentPage={current}
+          totalPages={totalPages}
+          hasNextPage={pageInfo?.hasNextPage}
+          baseUrl="/"
+          scroll={false}
+          className="mt-16"
+        />
       </div>
     </section>
   );

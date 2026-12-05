@@ -62,6 +62,7 @@ export default function Footer() {
               <li><Link href="/lista" className="hover:text-blue-500 transition-colors">Lista de Animes</Link></li>
               <li><Link href="/generos" className="hover:text-blue-500 transition-colors">Gêneros</Link></li>
               <li><Link href="/calendario" className="hover:text-blue-500 transition-colors">Calendário</Link></li>
+              <li><Link href="/buscar-cena" className="hover:text-blue-500 transition-colors">Buscar por Cena</Link></li>
             </ul>
           </div>
 
@@ -71,6 +72,7 @@ export default function Footer() {
               <li><Link href="/privacidade" className="hover:text-blue-500 transition-colors">Privacidade</Link></li>
               <li><Link href="/termos" className="hover:text-blue-500 transition-colors">Termos de Uso</Link></li>
               <li><Link href="/dmca" className="hover:text-blue-500 transition-colors">DMCA</Link></li>
+              <li><Link href="/versoes" className="hover:text-blue-500 transition-colors">Versões do Site</Link></li>
             </ul>
           </div>
         </div>

@@ -23,6 +23,10 @@ export interface Anime {
   genres?: string[];
   season?: string;
   airingAt?: number;
+  nextAiringEpisode?: {
+    episode: number;
+    airingAt: number;
+  };
   episode?: number;
   currentEpisode?: number;
   studios?: string[];
@@ -364,6 +368,9 @@ export const AniListAPI = {
       status: media.status === 'RELEASING' ? 'Em Lançamento' : 'Finalizado',
       episodes: media.episodes || '??',
       episodesReleased: episodesReleased || media.episodes || 0,
+      nextAiringEpisode: nextAiring?.episode && nextAiring?.airingAt
+        ? { episode: nextAiring.episode, airingAt: nextAiring.airingAt }
+        : undefined,
       genres: translatedGenres,
       currentEpisode: currentEpisode,
       studios: media.studios?.nodes?.map((s: any) => s.name),
@@ -514,7 +521,7 @@ export const AniListAPI = {
         }
         studios(isMain: true) { nodes { name } }
         trailer { id site }
-        nextAiringEpisode { episode }
+        nextAiringEpisode { episode airingAt }
         characters(sort: ROLE, perPage: 9) {
           edges {
             role
@@ -940,21 +947,23 @@ export const MyAnimeListAPI = {
   baseUrl: 'https://api.myanimelist.net/v2',
 
   async getMalDetails(malId: number) {
-    if (!malId || typeof window !== 'undefined') return null;
+    const clientId = process.env.MAL_CLIENT_ID;
+    if (!malId || !clientId || typeof window !== 'undefined') return null;
 
     try {
       const response = await fetch(`${this.baseUrl}/anime/${malId}?fields=streaming,num_episodes`, {
         headers: {
-          'X-MAL-CLIENT-ID': process.env.MAL_CLIENT_ID || ''
+          'X-MAL-CLIENT-ID': clientId,
         },
-        next: { revalidate: 86400 } // Cache por 24h
+        signal: AbortSignal.timeout(4000),
+        next: { revalidate: 86400 }, // Cache por 24h
       });
 
       if (!response.ok) return null;
 
       return await response.json();
     } catch (e) {
-      console.error('MAL_DETAILS_ERROR:', e);
+      console.warn('MAL_DETAILS_WARN:', e instanceof Error ? e.message : e);
       return null;
     }
   }

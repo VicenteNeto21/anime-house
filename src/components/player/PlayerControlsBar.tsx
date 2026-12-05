@@ -18,6 +18,7 @@ import {
   Moon,
   Sun,
   Keyboard,
+  Flag,
 } from 'lucide-react';
 
 interface PlayerControlsBarProps {
@@ -47,6 +48,7 @@ interface PlayerControlsBarProps {
   onToggleLightsOff: () => void;
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
+  onOpenReportModal: () => void;
 }
 
 export default function PlayerControlsBar({
@@ -72,6 +74,7 @@ export default function PlayerControlsBar({
   onToggleLightsOff,
   sidebarOpen,
   onToggleSidebar,
+  onOpenReportModal,
 }: PlayerControlsBarProps) {
   const serverMenuRef = useRef<HTMLDivElement>(null);
   const shortcutsRef = useRef<HTMLDivElement>(null);
@@ -293,6 +296,17 @@ export default function PlayerControlsBar({
             </div>
           )}
         </div>
+
+        {/* Reportar Problema */}
+        <button
+          type="button"
+          onClick={onOpenReportModal}
+          className="w-9 h-9 flex items-center justify-center bg-slate-800/80 border border-white/10 rounded-xl text-slate-300 hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-500/10 transition-colors cursor-pointer"
+          title="Reportar problema neste episódio"
+          aria-label="Reportar problema neste episódio"
+        >
+          <Flag className="w-4 h-4" />
+        </button>
 
         {/* Lights Off (Conforto Visual) */}
         <button

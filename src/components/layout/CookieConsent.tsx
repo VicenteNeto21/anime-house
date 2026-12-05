@@ -12,56 +12,55 @@ export default function CookieConsent() {
     if (!consent) {
       const timer = setTimeout(() => {
         setIsVisible(true);
-      }, 2000);
+      }, 1500);
       return () => clearTimeout(timer);
     }
   }, []);
 
-  const acceptCookies = () => {
-    localStorage.setItem('ah_cookie_consent', 'accepted');
-    window.dispatchEvent(new CustomEvent('ah:cookie-consent-updated', { detail: 'accepted' }));
-    setIsVisible(false);
-  };
-
-  const rejectCookies = () => {
-    localStorage.setItem('ah_cookie_consent', 'rejected');
-    window.dispatchEvent(new CustomEvent('ah:cookie-consent-updated', { detail: 'rejected' }));
+  const updateConsent = (status: 'accepted' | 'rejected') => {
+    localStorage.setItem('ah_cookie_consent', status);
+    window.dispatchEvent(new CustomEvent('ah:cookie-consent-updated', { detail: status }));
     setIsVisible(false);
   };
 
   if (!isVisible) return null;
 
   return (
-    <div className="fixed bottom-6 left-6 right-6 md:left-auto md:right-8 md:max-w-md z-[100] animate-in fade-in slide-in-from-bottom-10 duration-700">
-      <div className="bg-slate-900/90 backdrop-blur-2xl border border-white/10 p-6 rounded-3xl shadow-2xl shadow-black/50">
-        <div className="flex items-start gap-4 mb-6">
-          <div className="w-12 h-12 shrink-0 bg-blue-600/20 rounded-2xl flex items-center justify-center border border-blue-500/20">
-            <Cookie className="w-6 h-6 text-blue-500" />
+    <aside
+      aria-label="Aviso de cookies"
+      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-sm z-[100] animate-in fade-in slide-in-from-bottom-4 duration-300"
+    >
+      <div className="bg-slate-900/95 backdrop-blur-xl border border-white/10 rounded-2xl p-4 space-y-3.5">
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 shrink-0 rounded-xl bg-blue-600/15 border border-blue-500/25 flex items-center justify-center">
+            <Cookie className="w-4 h-4 text-blue-400" />
           </div>
-          <div>
-            <h4 className="text-white font-bold text-lg mb-1">Privacidade e Cookies</h4>
-            <p className="text-slate-400 text-sm leading-relaxed">
-              Utilizamos cookies para melhorar sua experiência, analisar o tráfego e exibir anúncios personalizados através do Google AdSense. 
-              Ao clicar em aceitar, você concorda com o uso de cookies de acordo com nossa <Link href="/privacidade" className="text-blue-400 hover:underline">Política de Privacidade</Link>.
-            </p>
-          </div>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Usamos cookies para salvar suas preferências e exibir anúncios. Veja nossa{' '}
+            <Link href="/privacidade" className="text-blue-400 hover:underline font-semibold">
+              Política de Privacidade
+            </Link>
+            .
+          </p>
         </div>
-        
-        <div className="flex items-center gap-3">
+
+        <div className="flex items-center justify-end gap-2">
           <button
-            onClick={acceptCookies}
-            className="flex-grow px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-2xl transition-all shadow-lg shadow-blue-600/20 active:scale-95"
-          >
-            Aceitar tudo
-          </button>
-          <button
-            onClick={rejectCookies}
-            className="px-6 py-3 bg-white/5 hover:bg-white/10 text-slate-300 font-bold rounded-2xl border border-white/10 transition-all active:scale-95"
+            type="button"
+            onClick={() => updateConsent('rejected')}
+            className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
           >
             Apenas essenciais
           </button>
+          <button
+            type="button"
+            onClick={() => updateConsent('accepted')}
+            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors cursor-pointer"
+          >
+            Aceitar
+          </button>
         </div>
       </div>
-    </div>
+    </aside>
   );
 }

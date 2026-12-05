@@ -65,20 +65,20 @@ Para o **Anime House** ser 100% legal, informativo e seguro para AdSense:
 
 Transformando o Anime House em um **Hub de Dados e Descoberta de Animes**:
 
-1. **Card "Onde Assistir Oficialmente" (Streaming Aggregator Legal)**
-   - Exibir com destaque (e badges oficiais) os serviços licenciados no Brasil/Global onde o anime está disponível (Crunchyroll, Netflix, Prime Video, HBO Max, YouTube Ani-One/Muse).
-2. **Guia de Ordem Cronológica e Relações da Franquia (Franchise Graph)**
-   - Mostrar Prequel, Sequel, Spin-off, Filme e OVA em formato de linha do tempo visual, ajudando o usuário que pergunta *"Em qual ordem assistir?"* (conteúdo de altíssimo tráfego orgânico no Google!).
-3. **Guia de Fillers / Canon e Equivalência Anime ↔ Mangá**
-   - Indicar em qual capítulo do mangá/light novel o anime parou e marcar episódios canon vs. filler.
-4. **Seção de Aberturas e Encerramentos (OP/ED Themes)**
-   - Listar nome da música, artista, episódios em que toca e preview/link oficial (Spotify / YouTube Music).
-5. **Seção de Reviews, Notas Detalhadas e Gráficos de Popularidade**
-   - Distribuição de notas (1 a 10), evolução de popularidade por semana e comparação de avaliações (AniList + MyAnimeList).
-6. **Command Palette Global (`Ctrl+K` / `Cmd+K`)**
-   - Busca rápida por anime, personagem, estúdio, dublador (*seiyuu*) e gênero sem sair da página atual.
-7. **Comparador de Temporadas e Estatísticas do Usuário (`/perfil`)**
-   - Tempo total assistido, gêneros favoritos, estúdios mais assistidos e gráficos visuais.
+1. [x] **Card "Onde Assistir Oficialmente" (Streaming Aggregator Legal)**
+   - Implementado em `src/app/anime/[id]/page.tsx` (`#official-streams`, em primeiro lugar na coluna principal), exibindo links dinâmicos da AniList e fallbacks com logos vetoriais oficiais armazenadas em `public/logos/` (Crunchyroll, Netflix, Disney+, Prime Video, YouTube, Bilibili, Hulu, HBO Max, Apple TV+).
+2. [x] **Guia de Ordem Cronológica e Relações da Franquia (Franchise Graph)**
+   - Implementado em `src/app/anime/[id]/page.tsx` (`#seasons` — *Continuidade e Temporadas*), exibindo Sequência, Prequela, Spin-off, Paralelo e Resumo.
+3. [x] **Guia de Fillers / Canon e Equivalência Anime ↔ Mangá**
+   - Implementado via `AnimeFillerGuide.tsx` (`src/lib/jikan.ts`) e `AnimeAdaptationCard.tsx`, carregado com `<Suspense>` em `src/components/anime/AnimeExtraSections.tsx`.
+4. [x] **Seção de Aberturas e Encerramentos (OP/ED Themes)**
+   - Implementado em `src/components/anime/AnimeThemes.tsx` (`src/lib/jikan.ts`) com cópia rápida e busca direta, carregado via `<Suspense>`.
+5. [x] **Seção de Reviews, Notas Detalhadas e Gráficos de Popularidade**
+   - Implementado via `AnimeScoreChart.tsx` e `MultiSourceStats.tsx` (`src/lib/multiSource.ts` cruzando AniList, MAL, Kitsu e TMDB), carregado via `<Suspense>`.
+6. [x] **Command Palette Global (`Ctrl+K` / `Cmd+K`)**
+   - Busca rápida acessível pelo atalho `Ctrl+K` na barra de navegação.
+7. [x] **Comparador de Temporadas e Estatísticas do Usuário (`/perfil`)**
+   - Implementado em `src/app/perfil/page.tsx` com `ActivityHeatmap.tsx`, `ProfileAchievements.tsx` e paginação unificada via `Pagination.tsx`.
 
 ---
 
@@ -86,14 +86,16 @@ Transformando o Anime House em um **Hub de Dados e Descoberta de Animes**:
 
 Todos os repositórios abaixo são **públicos, legítimos e focados em metadados, mapeamento ou UI** (sem pirataria):
 
-### 📊 APIs e Datasets de Metadados de Anime
-1. **AniList API v2 (GraphQL Docs):** [`AniList/docs`](https://github.com/AniList/docs)
-   - Documentação oficial da API GraphQL que você já utiliza, útil para expandir queries com `relations`, `rankings`, `stats.scoreDistribution`, `streamingEpisodes` e `trailer`.
-2. **Jikan API (REST para MyAnimeList):** [`jikan-me/jikan`](https://github.com/jikan-me/jikan) e [`jikan-me/jikan-rest`](https://github.com/jikan-me/jikan-rest)
-   - Excelente para enriquecer dados que a AniList não tem (ex.: temas musicais `opening/ending`, fórum/reviews do MAL, recomendações extras e notícias).
-3. **Mapeamento Cross-Platform de IDs:** [`Fribb/anime-lists`](https://github.com/Fribb/anime-lists)
-   - Mapeia automaticamente IDs entre **AniList, MyAnimeList, Kitsu, AniDB, TMDB e IMDb** em JSON leve. Resolve inconsistências entre APIs sem precisar de scraping.
-4. **Dataset Offline de Referência:** [`manami-project/anime-offline-database`](https://github.com/manami-project/anime-offline-database)
+### 📊 APIs, Datasets e Ícones Open-Source Integrados / Referenciados
+1. [x] **AniList API v2 (GraphQL Docs):** [`AniList/docs`](https://github.com/AniList/docs)
+   - Integrada e expandida em `src/lib/api.ts` com `relations`, `stats.scoreDistribution`, `stats.statusDistribution`, `streamingEpisodes`, `trailer` e `nextAiringEpisode { episode airingAt }`.
+2. [x] **Jikan API (REST para MyAnimeList):** [`jikan-me/jikan`](https://github.com/jikan-me/jikan) e [`jikan-me/jikan-rest`](https://github.com/jikan-me/jikan-rest)
+   - Integrada em `src/lib/jikan.ts` para temas musicais (`opening/ending`) e guia de episódios canon/filler.
+3. [x] **Mapeamento Cross-Platform de IDs:** [`Fribb/anime-lists`](https://github.com/Fribb/anime-lists)
+   - Integrado em `src/lib/server/anime-mapping.ts` (~39.000 títulos), resolvendo AniList ↔ MAL ↔ TMDB ↔ IMDb ↔ Temporadas em memória sem depender de chave privada.
+4. [x] **Logos Oficiais de Streaming (SVG):** [`simple-icons/simple-icons`](https://github.com/simple-icons/simple-icons) e [`selfhst/icons`](https://github.com/selfhst/icons)
+   - SVGs oficiais baixados para `public/logos/` (`crunchyroll.svg`, `netflix.svg`, `youtube.svg`, `bilibili.svg`, `hbomax.svg`, `appletv.svg`, `disney-plus.svg`, `amazon-prime-video.svg`, `hulu.svg`).
+5. [ ] **Dataset Offline de Referência:** [`manami-project/anime-offline-database`](https://github.com/manami-project/anime-offline-database)
    - Referência estrutural de metadados e sinônimos de títulos (útil para busca multilíngue e fallback de metadados).
 
 ### 🧱 UI, Componentes e Arquitetura Next.js
@@ -106,19 +108,22 @@ Todos os repositórios abaixo são **públicos, legítimos e focados em metadado
 
 ---
 
-## 5. 🗺️ Plano Sugerido de Execução (Para Você Avaliar)
+## 5. 🗺️ Plano Sugerido de Execução & Progresso
 
-1. **Fase 1 — Blindagem Legal & AdSense (Prioridade Máxima):**
-   - Remover rotas de torrent/extractors não oficiais e o Webtor.
-   - Converter a rota de episódio em **Guia Oficial do Episódio** (sinopse, trailer oficial, links de streaming licenciados e próximos episódios).
-   - Revisar `dmca/page.tsx`, `termos/page.tsx` e `privacidade/page.tsx` para refletir 100% um portal informativo/editorial.
-2. **Fase 2 — Enriquecimento de Dados (Sem Pirataria):**
-   - Integrar **Jikan API** (OP/ED, reviews, notícias) + **`Fribb/anime-lists`** (mapeamento preciso AniList ↔ MAL ↔ TMDB).
-   - Criar componente de **Ordem Cronológica / Franquia** na página do anime.
-3. **Fase 3 — Evolução de UX/UI (Baseado em Refactoring UI & Laws of UX):**
-   - Busca rápida global (`Ctrl+K`) com `shadcn/ui` (`Command`).
-   - Gráficos de notas e estatísticas no perfil e na página do anime.
-   - Polimento de responsividade mobile e contraste.
+1. **Fase 1 — Blindagem Legal & AdSense (Em avaliação / parcial):**
+   - [ ] Remover rotas de torrent/extractors não oficiais e o Webtor (caso o foco seja 100% editorial/AdSense).
+   - [x] Seção **"Assista Oficialmente"** em destaque com logos oficiais das plataformas licenciadas (`public/logos/*.svg`).
+   - [x] Banner de **Episódio Ainda Não Lançado** (`UnreleasedEpisodeBanner.tsx`) com data/hora e contagem regressiva usando `nextAiringEpisode.airingAt`.
+   - [x] Botão e modal **Reportar Problema** (`ReportEpisodeModal.tsx` + `/api/report`) no player.
+   - [x] Revisar `dmca/page.tsx`, `termos/page.tsx` e `privacidade/page.tsx` para refletir 100% um portal informativo/editorial (reconstruídas com `LegalLayout.tsx` + nova página `/versoes`).
+2. **Fase 2 — Enriquecimento de Dados (Concluída):**
+   - [x] Integração com **Jikan API** (OP/ED e guia canon/filler) + **`Fribb/anime-lists`** (mapeamento AniList ↔ MAL ↔ TMDB ↔ IMDb).
+   - [x] Seção de **Continuidade e Temporadas** na página do anime (`/anime/[id]`).
+3. **Fase 3 — Evolução de UX/UI & Performance (Concluída):**
+   - [x] Busca rápida global (`Ctrl+K`).
+   - [x] Gráficos de notas (`AnimeScoreChart`), estatísticas multi-fonte (`MultiSourceStats`) e carregamento assíncrono com `<Suspense>` (`AnimeExtraSections.tsx`).
+   - [x] Paginação padronizada sem sombra em todo o site (`src/components/ui/Pagination.tsx`).
+   - [x] Correção de otimização de imagens na Vercel (`unoptimized: true`) e tratamento seguro em `MyAnimeListAPI.getMalDetails`.
 
 ---
 *Documento gerado para avaliação estratégica do projeto Anime House.*

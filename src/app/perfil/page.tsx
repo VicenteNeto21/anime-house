@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { AniListAPI } from '@/lib/api';
 import { ButtonLink } from '@/components/ui/Button';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import Pagination from '@/components/ui/Pagination';
 import ActivityHeatmap, { type ActivityHistoryItem } from '@/components/profile/ActivityHeatmap';
 import ProfileAchievements from '@/components/profile/ProfileAchievements';
 import {
@@ -20,8 +21,6 @@ import {
   Settings,
   Plus,
   Minus,
-  ChevronLeft,
-  ChevronRight,
   BarChart3,
   BookMarked,
   UserX,
@@ -790,31 +789,13 @@ export default function ProfilePage() {
                   })}
                 </div>
 
-                {totalPages > 1 && (
-                  <div className="flex items-center justify-center gap-3 mt-8">
-                    <button
-                      type="button"
-                      disabled={currentPage <= 1}
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      className="p-2 rounded-lg bg-slate-900 border border-white/10 text-slate-300 hover:text-white disabled:opacity-40 cursor-pointer"
-                      aria-label="Página anterior"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <span className="text-xs font-bold text-slate-400">
-                      Página {currentPage} de {totalPages}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={currentPage >= totalPages}
-                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                      className="p-2 rounded-lg bg-slate-900 border border-white/10 text-slate-300 hover:text-white disabled:opacity-40 cursor-pointer"
-                      aria-label="Próxima página"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  hasNextPage={currentPage < totalPages}
+                  onPageChange={setCurrentPage}
+                  className="mt-8"
+                />
               </>
             ) : (
               <div className="bg-slate-900/40 border border-white/5 rounded-3xl p-12 text-center">

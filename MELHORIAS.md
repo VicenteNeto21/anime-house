@@ -41,3 +41,13 @@ Este documento detalha as oportunidades de melhoria arquitetural, de interface e
 - [x] **Expansão de Scrapers (NekoBT):** Integração segura (via JWT) da API privada do NekoBT ao buscador de torrents, trazendo os melhores releases Multi-Áudio e Legendados do cenário PT-BR para se juntarem aos resultados do Nyaa e AnimeTosho.
 - [x] **Overhaul Visual do Modal de Torrents:** Criação de um sistema inteligente de *Parsing* que escaneia o título dos torrents e APIs para extrair Áudio, Legendas, Data e Uploader, renderizando metadados riquíssimos com bandeiras de países (🇧🇷, 🇺🇸, 🇯🇵) na tela de seleção.
 - [x] **Aceleração Extrema de Magnet Links:** O sistema agora intercepta todos os links Magnet escolhidos pelo usuário e injeta dinamicamente os 25 melhores e mais velozes trackers públicos do mundo (trackerslist), reduzindo o tempo de "Conectando Servidores" do Webtor para meros segundos.
+- [x] **Player Moderno (ArtPlayer + HLS.js) & AniSkip:** Substituição do player legado pelo **ArtPlayer 5** (`ArtVideoPlayer.tsx`) com recuperação automática de erro de stream, Wake Lock API e marcadores de abertura/encerramento via AniSkip.
+- [x] **Provedores VIP & Limpeza de Fontes:** Integração do **StreamBetter** (com listener seguro `postMessage` e fallback automático de temporadas) e **EmbedPlay Oficial**, além da remoção dos provedores obsoletos **SuperFlix** e **Vidsrc**.
+- [x] **Mapeamento Open-Source AniList → TMDB/IMDB (`Fribb/anime-lists`):** Resolução instantânea em memória (`src/lib/server/anime-mapping.ts`) para ~39.000 títulos sem depender de chave privada do TMDB.
+- [x] **Página de Detalhes (`/anime/[id]`) com Streaming `<Suspense>` & Logos Oficiais:** Seção **Assista Oficialmente** em primeiro lugar com SVGs oficiais do GitHub (`simple-icons` e `selfhst/icons` em `public/logos/`), sinopse sanitizada no topo, recomendações reutilizando `AnimeCard` e carregamento não-bloqueante de estatísticas multi-fonte, temas musicais (OP/ED) e guia canon/filler (`AnimeExtraSections.tsx`).
+- [x] **Paginação Unificada Sem Sombra (`Pagination.tsx`):** Componente único com janela inteligente e reticências (`...`), padronizado em Home (`RecentSection`), Lista (`/lista`), Notícias (`/noticias`) e Perfil (`/perfil`).
+- [x] **Qualidade & Prevenção de Falhas (Estudo Reclame Aqui):**
+  - Botão e modal **Reportar Problema** no player (`ReportEpisodeModal.tsx` + `/api/report`).
+  - Banner **Episódio Ainda Não Lançado** (`UnreleasedEpisodeBanner.tsx`) com data/hora e contagem regressiva via `nextAiringEpisode.airingAt`.
+  - Correção de `MyAnimeListAPI.getMalDetails` (guarda de `MAL_CLIENT_ID`, timeout de 4s e fallback silencioso).
+  - Correção do erro `402` de imagens na Vercel (`unoptimized: true` em `next.config.ts`).

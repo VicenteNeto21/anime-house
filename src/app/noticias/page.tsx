@@ -3,8 +3,9 @@ import Image from 'next/image';
 import { NewsAPI } from '@/lib/api';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import AdBanner from '@/components/ads/AdBanner';
+import Pagination from '@/components/ui/Pagination';
 import { ADSENSE_SLOTS } from '@/lib/adsense';
-import { ChevronRight, ArrowLeft, ArrowRight, Newspaper } from 'lucide-react';
+import { ChevronRight, Newspaper } from 'lucide-react';
 
 export const metadata = {
   title: 'Portal de Notícias | Anime House',
@@ -103,40 +104,13 @@ export default async function NoticiasPage({
             </div>
 
             {/* Paginação */}
-            <div className="mt-16 flex items-center justify-center gap-4">
-              {currentPage > 1 && (
-                <Link 
-                  href={`/noticias?page=${currentPage - 1}`}
-                  className="flex items-center gap-2 px-6 py-3 bg-slate-900 border border-white/5 rounded-2xl text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white hover:border-blue-500 transition-all"
-                >
-                  <ArrowLeft className="w-4 h-4" /> Anterior
-                </Link>
-              )}
-              
-              <div className="flex items-center gap-2">
-                {[...Array(Math.min(5, totalPages))].map((_, i) => {
-                  const pageNum = i + 1; // Simplificado para demonstração, ideal é lógica de sliding window
-                  return (
-                    <Link 
-                      key={pageNum}
-                      href={`/noticias?page=${pageNum}`}
-                      className={`w-10 h-10 flex items-center justify-center rounded-xl text-[10px] font-black transition-all ${currentPage === pageNum ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20' : 'bg-slate-900 text-slate-500 hover:text-white border border-white/5'}`}
-                    >
-                      {pageNum}
-                    </Link>
-                  );
-                })}
-              </div>
-
-              {currentPage < totalPages && (
-                <Link 
-                  href={`/noticias?page=${currentPage + 1}`}
-                  className="flex items-center gap-2 px-6 py-3 bg-slate-900 border border-white/5 rounded-2xl text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white hover:border-blue-500 transition-all"
-                >
-                  Próximo <ArrowRight className="w-4 h-4" />
-                </Link>
-              )}
-            </div>
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              hasNextPage={currentPage < totalPages}
+              baseUrl="/noticias"
+              className="mt-16"
+            />
           </>
         ) : (
           <div className="text-center py-20">
