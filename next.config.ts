@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true, // TypeScript warnings não bloqueiam deploy
   },
   images: {
+    unoptimized: true,
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 60 * 60 * 24 * 7, // 7 dias — evita reprocessar imagens repetidas
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
