@@ -26,7 +26,7 @@ export default function Footer() {
               ANIME<span className="text-blue-500">HOUSE</span>
             </span>
             <p className="text-slate-400 max-w-sm mb-8 text-sm leading-relaxed">
-              A melhor plataforma para você assistir seus animes favoritos em alta definição com a melhor experiência otaku.
+              O seu portal informativo, editorial e catálogo completo de animes, notícias, trilhas sonoras e calendário de lançamentos.
             </p>
             <div className="flex gap-4">
               <a
@@ -77,23 +77,50 @@ export default function Footer() {
 
         <div className="mt-20 pt-8 border-t border-white/5 flex flex-col items-center gap-4 text-center">
           <p className="text-slate-600 text-[11px] max-w-2xl leading-relaxed italic">
-            Esse site não hospeda nenhum vídeo em seu servidor. Todo o conteúdo é disponibilizado por terceiros não afiliados.
+            Portal estritamente informativo e editorial. Não hospedamos nem distribuímos arquivos de vídeo — todos os links para assistir direcionam exclusivamente para plataformas oficiais licenciadas.
           </p>
           <div className="text-slate-500 text-[11px] font-medium flex flex-col items-center gap-6">
-            <div className="flex items-center gap-4 bg-white/5 px-5 py-2.5 rounded-full border border-white/5 grayscale hover:grayscale-0 transition-all cursor-pointer group">
+            <div className="flex flex-wrap items-center justify-center gap-4 bg-white/5 px-5 py-2.5 rounded-full border border-white/5 grayscale hover:grayscale-0 transition-all group">
               <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 group-hover:text-blue-400 transition-colors mr-1">Dados via</span>
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center justify-center gap-4">
                 <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" title="AniList">
                   <Image src="https://anilist.co/img/icons/icon.svg" alt="AniList" width={20} height={20} />
                 </a>
                 <a href="https://myanimelist.net" target="_blank" rel="noopener noreferrer" title="MyAnimeList">
                   <Image src="https://cdn.myanimelist.net/images/favicon.ico" alt="MAL" width={16} height={16} className="brightness-125" />
                 </a>
+                <a
+                  href="https://jikan.moe"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Jikan API"
+                  className="inline-flex items-center hover:scale-110 transition-transform"
+                >
+                  <Image
+                    src="https://www.google.com/s2/favicons?domain=jikan.moe&sz=64"
+                    alt="Jikan API"
+                    width={18}
+                    height={18}
+                    unoptimized
+                    className="rounded-sm"
+                  />
+                </a>
                 <a href="https://kitsu.io" target="_blank" rel="noopener noreferrer" title="Kitsu">
                   <Image src="https://kitsu.io/favicon.ico" alt="Kitsu" width={16} height={16} />
                 </a>
                 <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" title="TMDB">
                   <Image src="https://upload.wikimedia.org/wikipedia/commons/8/89/Tmdb.new.logo.svg" alt="TMDB" width={60} height={10} className="h-2.5 w-auto" />
+                </a>
+                <a
+                  href="https://github.com/Fribb/anime-lists"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Fribb Anime Lists (GitHub)"
+                  className="inline-flex items-center text-slate-300 hover:text-white hover:scale-110 transition-all"
+                >
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
+                  </svg>
                 </a>
               </div>
             </div>

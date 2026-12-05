@@ -25,24 +25,30 @@ import {
 
 export default function Navbar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [user, setUser] = useState<{ name?: string | null; avatar?: { large?: string | null }; provider?: unknown } | null>(null);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
 
   const { data: session, status } = useSession();
 
-  useEffect(() => {
-    if (session?.user) {
-      setUser({
+  const user = session?.user
+    ? {
         name: session.user.name,
         avatar: { large: session.user.image || 'https://placehold.co/100x100/0a0f1c/ffffff?text=User' },
         provider: (session as { provider?: unknown }).provider,
-      });
-    } else {
-      setUser(null);
-    }
-  }, [session]);
+      }
+    : null;
+
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
 
   const handleLogout = async () => {
     await signOut({ callbackUrl: '/' });
@@ -108,10 +114,13 @@ export default function Navbar() {
             <div className="flex items-center gap-3 md:gap-4 text-white/80 md:border-r border-white/5 md:pr-5">
               <button
                 onClick={() => setIsSearchOpen(true)}
-                className="hover:text-[#3b82f6] transition-all hover:scale-110 cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg"
-                aria-label="Abrir busca de animes (Cmd+K)"
+                className="hover:text-[#3b82f6] transition-all cursor-pointer min-w-[44px] min-h-[44px] px-2.5 flex items-center justify-center gap-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/5"
+                aria-label="Abrir busca de animes (Ctrl+K)"
               >
                 <Search className="w-4 h-4" />
+                <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 bg-slate-900/90 border border-white/10 rounded">
+                  Ctrl K
+                </kbd>
               </button>
             </div>
 

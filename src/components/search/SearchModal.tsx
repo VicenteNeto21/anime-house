@@ -81,10 +81,13 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="O que você quer assistir hoje?"
-            className="w-full bg-transparent border-none text-xl focus:ring-0 outline-none text-white placeholder-slate-600"
+            placeholder="Buscar animes, títulos ou informações..."
+            className="w-full bg-transparent border-none text-xl focus:ring-0 outline-none text-white placeholder-slate-500"
             aria-label="Buscar animes por título"
           />
+          <kbd className="hidden sm:inline-flex px-2 py-1 text-[10px] font-bold text-slate-400 bg-slate-800/80 border border-white/10 rounded-md">
+            ESC
+          </kbd>
           <button
             onClick={onClose}
             className="p-2 hover:bg-slate-800 rounded-lg transition-all text-slate-400 hover:text-white cursor-pointer"
@@ -139,7 +142,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
               </Link>
             ))
           ) : query && !loading && (
-            <p className="text-center text-slate-500 py-10">Nenhum resultado encontrado para "{query}"</p>
+            <p className="text-center text-slate-500 py-10">Nenhum resultado encontrado para &ldquo;{query}&rdquo;</p>
           )}
         </div>
       </div>

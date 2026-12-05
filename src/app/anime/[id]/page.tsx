@@ -9,7 +9,11 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import AdBanner from '@/components/ads/AdBanner';
+import AnimeThemes from '@/components/anime/AnimeThemes';
+import MultiSourceStats from '@/components/anime/MultiSourceStats';
 import { ADSENSE_SLOTS } from '@/lib/adsense';
+import { getAnimeThemes } from '@/lib/jikan';
+import { getMultiSourceStats } from '@/lib/multiSource';
 import { Star, List, Flame, Heart, Tv, Play } from 'lucide-react';
 
 export const revalidate = 86400; // Cache ISR por 24 horas
@@ -44,6 +48,11 @@ export default async function AnimeDetailsPage({
   if (!anime) {
     notFound();
   }
+
+  const [themes, multiSources] = await Promise.all([
+    getAnimeThemes(anime.malId),
+    getMultiSourceStats(anime),
+  ]);
 
   // 2. Dados Estruturados (Schema.org) para o Robô do Google
   const jsonLd = {
@@ -390,7 +399,7 @@ export default async function AnimeDetailsPage({
                   Continuidade e Temporadas
                 </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-                  {anime.relations.map((rel: any) => {
+                  {anime.relations.map((rel) => {
                     const relationLabels: Record<string, string> = {
                       'SEQUEL': 'Sequência',
                       'PREQUEL': 'Prequela',
@@ -509,6 +518,10 @@ export default async function AnimeDetailsPage({
 
             <AdBanner slot={ADSENSE_SLOTS.animeDetail} format="auto" />
 
+            <MultiSourceStats sources={multiSources} />
+
+            <AnimeThemes themes={themes} animeTitle={anime.title} />
+
             {/* 4. Recommendations (Novo) */}
             {anime.recommendations && anime.recommendations.length > 0 && (
               <section>
@@ -517,7 +530,7 @@ export default async function AnimeDetailsPage({
                   Você também pode gostar
                 </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-                  {anime.recommendations.slice(0, 10).map((rec: any) => (
+                  {anime.recommendations.slice(0, 10).map((rec) => (
                     <Link 
                       key={rec.id} 
                       href={`/anime/${rec.id}`}
