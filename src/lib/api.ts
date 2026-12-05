@@ -73,6 +73,19 @@ export interface Anime {
     name: string;
     image: string;
   }[];
+  stats?: {
+    scoreDistribution: { score: number; amount: number }[];
+    statusDistribution: { status: string; amount: number }[];
+  };
+  adaptations?: {
+    id: number | string;
+    title: string;
+    poster: string;
+    format: string;
+    status: string;
+    chapters?: number | null;
+    volumes?: number | null;
+  }[];
 }
 
 export interface News {
@@ -373,6 +386,17 @@ export const AniListAPI = {
           url: ep.url
         };
       }),
+      adaptations: (media.relations?.edges || [])
+        .filter((edge: any) => edge.node?.type === 'MANGA' && (edge.relationType === 'ADAPTATION' || edge.relationType === 'SOURCE'))
+        .map((edge: any) => ({
+          id: edge.node.id,
+          title: this.getPreferredTitle(edge.node.title),
+          poster: edge.node.coverImage?.large || '',
+          format: this.maps.formats[edge.node.format] || edge.node.format || 'Mangá',
+          status: edge.node.status === 'RELEASING' ? 'Em Publicação' : 'Finalizado',
+          chapters: edge.node.chapters ?? null,
+          volumes: edge.node.volumes ?? null,
+        })),
       relations: (media.relations?.edges || [])
         .map((edge: any) => ({
           relationType: edge.relationType,
@@ -484,6 +508,10 @@ export const AniListAPI = {
         tags { name }
         popularity
         favourites
+        stats {
+          scoreDistribution { score amount }
+          statusDistribution { status amount }
+        }
         studios(isMain: true) { nodes { name } }
         trailer { id site }
         nextAiringEpisode { episode }
@@ -525,7 +553,7 @@ export const AniListAPI = {
           edges {
             relationType
             node {
-              id type title { romaji english } coverImage { large } format status seasonYear
+              id type title { romaji english } coverImage { large } format status seasonYear chapters volumes
               startDate { year month day }
             }
           }
@@ -551,6 +579,7 @@ export const AniListAPI = {
       }
       // Adicionar trailer e elenco ao objeto
       anime.trailer = data.Media.trailer;
+      anime.stats = data.Media.stats;
 
       // Enriquecer com links do MyAnimeList se disponível
       if (anime.malId) {

@@ -20,8 +20,8 @@ export default function Footer() {
   return (
     <footer className="bg-slate-950 pt-20 pb-10 border-t border-white/5 pb-[env(safe-area-inset-bottom)]">
       <div className="container mx-auto px-4 lg:px-8">
-        <div className="grid md:grid-cols-4 gap-12 text-left">
-          <div className="col-span-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-10 md:gap-12 text-left">
+          <div className="sm:col-span-2">
             <span className="font-display text-2xl font-black uppercase mb-6 block text-white">
               ANIME<span className="text-blue-500">HOUSE</span>
             </span>
@@ -54,7 +54,7 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="font-bold mb-6 text-[10px] uppercase tracking-[0.2em] text-slate-500">Navegação</h4>
+            <h4 className="font-bold mb-6 text-[10px] uppercase tracking-[0.2em] text-slate-400">Navegação</h4>
             <ul className="space-y-4 text-slate-400 text-sm font-medium">
               <li><Link href="/" className="hover:text-blue-500 transition-colors">Início</Link></li>
               <li><Link href="/noticias" className="hover:text-blue-500 transition-colors">Notícias</Link></li>
@@ -66,7 +66,7 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="font-bold mb-6 text-[10px] uppercase tracking-[0.2em] text-slate-500">Legal</h4>
+            <h4 className="font-bold mb-6 text-[10px] uppercase tracking-[0.2em] text-slate-400">Legal</h4>
             <ul className="space-y-4 text-slate-400 text-sm font-medium">
               <li><Link href="/privacidade" className="hover:text-blue-500 transition-colors">Privacidade</Link></li>
               <li><Link href="/termos" className="hover:text-blue-500 transition-colors">Termos de Uso</Link></li>
@@ -75,11 +75,11 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-20 pt-8 border-t border-white/5 flex flex-col items-center gap-4 text-center">
-          <p className="text-slate-600 text-[11px] max-w-2xl leading-relaxed italic">
+        <div className="mt-16 pt-8 border-t border-white/5 flex flex-col items-center gap-4 text-center">
+          <p className="text-slate-400 text-xs max-w-2xl leading-relaxed">
             Portal estritamente informativo e editorial. Não hospedamos nem distribuímos arquivos de vídeo — todos os links para assistir direcionam exclusivamente para plataformas oficiais licenciadas.
           </p>
-          <div className="text-slate-500 text-[11px] font-medium flex flex-col items-center gap-6">
+          <div className="text-slate-400 text-[11px] font-medium flex flex-col items-center gap-6">
             <div className="flex flex-wrap items-center justify-center gap-4 bg-white/5 px-5 py-2.5 rounded-full border border-white/5 grayscale hover:grayscale-0 transition-all group">
               <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 group-hover:text-blue-400 transition-colors mr-1">Dados via</span>
               <div className="flex flex-wrap items-center justify-center gap-4">

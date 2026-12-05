@@ -1,11 +1,14 @@
+import Image from 'next/image';
 import { Database, ExternalLink, Star } from 'lucide-react';
 import type { SourceStat } from '@/lib/multiSource';
+import type { ExternalDatabaseLink } from '@/lib/server/anime-mapping';
 
 interface MultiSourceStatsProps {
   sources: SourceStat[];
+  databases?: ExternalDatabaseLink[];
 }
 
-export default function MultiSourceStats({ sources }: MultiSourceStatsProps) {
+export default function MultiSourceStats({ sources, databases = [] }: MultiSourceStatsProps) {
   if (!sources || sources.length === 0) return null;
 
   return (
@@ -83,6 +86,36 @@ export default function MultiSourceStats({ sources }: MultiSourceStatsProps) {
           return <div key={src.id}>{cardContent}</div>;
         })}
       </div>
+
+      {databases.length > 0 && (
+        <div className="mt-4 p-4 bg-slate-900/30 border border-white/5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 shrink-0">
+            Outras Bases Mapeadas:
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {databases.map((db) => (
+              <a
+                key={db.id}
+                href={db.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 text-[11px] font-bold text-slate-300 hover:text-white transition-colors"
+              >
+                <Image
+                  src={`https://www.google.com/s2/favicons?domain=${db.domain}&sz=32`}
+                  alt={db.name}
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="rounded-sm"
+                />
+                <span>{db.name}</span>
+                <ExternalLink className="w-2.5 h-2.5 opacity-50" />
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

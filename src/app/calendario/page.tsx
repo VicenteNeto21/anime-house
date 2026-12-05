@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { CalendarDays, LayoutGrid, ListFilter, Bell, ChevronRight } from 'lucide-react';
 import AdBanner from '@/components/ads/AdBanner';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import { ADSENSE_SLOTS } from '@/lib/adsense';
 
 interface AiringScheduleItem {
@@ -48,12 +49,11 @@ export default function CalendarPage() {
   ];
 
   useEffect(() => {
-    setCurrentTime(Date.now());
-
     async function fetchSchedules() {
       try {
         const data = await AniListAPI.getAiringSchedule();
         setSchedules(data);
+        setCurrentTime(Date.now());
       } catch (error) {
         console.error('Erro ao buscar calendário:', error);
       } finally {
@@ -85,16 +85,16 @@ export default function CalendarPage() {
   return (
     <main className="container mx-auto px-4 lg:px-8 py-12">
       {/* Header & Filter Bar */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-8 mb-12">
-        <div className="flex items-center gap-6">
-          <div className="w-16 h-16 bg-blue-600/10 border border-blue-500/20 rounded-2xl flex items-center justify-center text-blue-500">
-            <CalendarDays className="w-7 h-7" />
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6 mb-10">
+        <div className="flex items-center gap-4 sm:gap-6">
+          <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 bg-blue-600/10 border border-blue-500/20 rounded-2xl flex items-center justify-center text-blue-500">
+            <CalendarDays className="w-6 h-6 sm:w-7 sm:h-7" />
           </div>
           <div>
-            <h1 className="text-3xl font-black uppercase tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white">
               Calendário de Lançamentos
             </h1>
-            <p className="text-slate-400 text-sm mt-1">
+            <p className="text-slate-400 text-xs sm:text-sm mt-1">
               Acompanhe a transmissão semanal dos seus animes favoritos no fuso horário local.
             </p>
           </div>
@@ -102,30 +102,14 @@ export default function CalendarPage() {
 
         {/* View Switcher & Actions */}
         <div className="flex items-center gap-3">
-          <div className="bg-slate-900 border border-white/5 p-1 rounded-2xl flex items-center">
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
-                viewMode === 'grid'
-                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              Grade
-            </button>
-            <button
-              onClick={() => setViewMode('timeline')}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
-                viewMode === 'timeline'
-                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <ListFilter className="w-3.5 h-3.5" />
-              Linha do Tempo
-            </button>
-          </div>
+          <SegmentedControl
+            value={viewMode}
+            onChange={setViewMode}
+            options={[
+              { value: 'grid', label: 'Grade', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
+              { value: 'timeline', label: 'Linha do Tempo', icon: <ListFilter className="w-3.5 h-3.5" /> },
+            ]}
+          />
         </div>
       </div>
 
@@ -139,9 +123,9 @@ export default function CalendarPage() {
             <button
               key={day.value}
               onClick={() => setActiveDay(day.value)}
-              className={`flex-1 min-w-[90px] py-4 rounded-2xl border transition-all flex flex-col items-center justify-center gap-1 cursor-pointer relative overflow-hidden ${
+              className={`flex-1 min-w-[68px] sm:min-w-[90px] py-3 sm:py-4 rounded-2xl border transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer relative overflow-hidden ${
                 isSelected
-                  ? 'bg-blue-600 border-blue-500 text-white shadow-xl shadow-blue-600/20'
+                  ? 'bg-blue-600 border-blue-500 text-white'
                   : 'bg-slate-900/50 border-white/5 text-slate-400 hover:text-white hover:bg-slate-900 hover:border-white/10'
               }`}
             >
@@ -176,7 +160,7 @@ export default function CalendarPage() {
               <div key={item.id} className="flex flex-col gap-3 group">
                 <Link
                   href={`/anime/${item.media.id}`}
-                  className="aspect-[2/3] relative rounded-2xl overflow-hidden bg-slate-900 border border-white/5 group-hover:border-blue-500/30 transition-all duration-300 shadow-xl"
+                  className="aspect-[2/3] relative rounded-2xl overflow-hidden bg-slate-900 border border-white/5 group-hover:border-blue-500/30 transition-all duration-300"
                 >
                   <Image
                     src={item.media.poster}
@@ -221,7 +205,7 @@ export default function CalendarPage() {
                   <h3 className="text-[12px] font-bold text-white line-clamp-1 group-hover:text-blue-500 transition-colors uppercase tracking-tighter">
                     {item.media.title}
                   </h3>
-                  <p className="text-[9px] font-black text-slate-500 mt-1 uppercase tracking-widest">
+                  <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-widest">
                     Episódio {item.episode}
                   </p>
                 </div>
@@ -230,34 +214,34 @@ export default function CalendarPage() {
           </div>
         ) : (
           <div className="flex flex-col gap-4 relative">
-            <div className="absolute left-[39px] top-0 bottom-0 w-px bg-slate-800" />
+            <div className="absolute left-[31px] sm:left-[39px] top-0 bottom-0 w-px bg-slate-800" />
 
             {filteredSchedules.map((item) => (
-              <div key={item.id} className="flex gap-8 group">
+              <div key={item.id} className="flex gap-3 sm:gap-8 group">
                 <div className="flex flex-col items-center flex-shrink-0">
-                  <span className="text-[11px] font-black text-white bg-slate-900 border border-white/5 px-3 py-1.5 rounded-lg z-10 w-20 text-center">
+                  <span className="text-[11px] font-black text-white bg-slate-900 border border-white/10 px-2 sm:px-3 py-1.5 rounded-lg z-10 w-16 sm:w-20 text-center">
                     {new Date(item.airingAt * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
 
                 <Link
                   href={`/anime/${item.media.id}`}
-                  className="flex-grow bg-slate-900/40 border border-white/5 rounded-2xl p-4 flex items-center gap-6 hover:bg-slate-900/80 hover:border-blue-500/30 transition-all group"
+                  className="flex-grow min-w-0 bg-slate-900/40 border border-white/5 rounded-2xl p-3 sm:p-4 flex items-center gap-3 sm:gap-6 hover:bg-slate-900/80 hover:border-blue-500/30 transition-all group"
                 >
-                  <div className="relative w-14 h-14 rounded-xl overflow-hidden flex-shrink-0">
+                  <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden flex-shrink-0">
                     <Image src={item.media.poster} alt={item.media.title} fill className="object-cover" sizes="56px" />
                   </div>
 
-                  <div className="flex-grow">
-                    <h4 className="text-sm font-black text-white uppercase tracking-tight group-hover:text-blue-500 transition-colors">
+                  <div className="flex-grow min-w-0">
+                    <h4 className="text-xs sm:text-sm font-black text-white uppercase tracking-tight group-hover:text-blue-500 transition-colors truncate">
                       {item.media.title}
                     </h4>
-                    <p className="text-[10px] font-bold text-slate-500 uppercase mt-1">Episódio {item.episode} • {item.media.format}</p>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase mt-1">Episódio {item.episode} • {item.media.format}</p>
                   </div>
 
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2 sm:gap-4 shrink-0">
                     {currentTime > 0 && item.airingAt * 1000 < currentTime ? (
-                      <span className="px-2 py-1 bg-green-500/10 text-green-500 text-[9px] font-black rounded uppercase">Lançado</span>
+                      <span className="px-2 py-1 bg-green-500/10 text-green-400 text-[9px] font-black rounded uppercase">Lançado</span>
                     ) : (
                       <button
                         onClick={(e) => {
@@ -265,14 +249,14 @@ export default function CalendarPage() {
                           toggleNotification(item.id);
                         }}
                         aria-label="Notificar episódio"
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
-                          notifications.includes(item.id) ? 'bg-yellow-500 text-white shadow-lg shadow-yellow-500/20' : 'bg-slate-800 text-slate-500 hover:text-white'
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+                          notifications.includes(item.id) ? 'bg-yellow-500 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'
                         }`}
                       >
                         <Bell className="w-3.5 h-3.5" />
                       </button>
                     )}
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-700 group-hover:text-white mr-2 transition-colors" />
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-white mr-1 sm:mr-2 transition-colors" />
                   </div>
                 </Link>
               </div>

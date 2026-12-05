@@ -33,6 +33,10 @@ jobs:
       - name: TypeScript Type Check
         run: npx tsc --noEmit
 
+      - name: ESLint Check
+        run: npm run lint
+        continue-on-error: true
+
   build-and-verify:
     name: Next.js Production Build
     runs-on: ubuntu-latest

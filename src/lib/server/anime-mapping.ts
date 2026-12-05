@@ -1,24 +1,54 @@
 /**
  * ANIME_MAPPING // LIB_SERVER
  *
- * Mapeamento em memória entre AniList ID, TMDB ID, IMDB ID e Temporadas
- * usando a base de dados open-source Fribb/anime-lists (~39.000 títulos).
+ * Mapeamento em memória entre AniList, MyAnimeList, Kitsu, TMDB, TheTVDB,
+ * AniDB, Anime-Planet, aniSearch, LiveChart.me e IMDb usando a base
+ * open-source Fribb/anime-lists (~39.000 títulos).
  */
 
 interface FribbAnimeItem {
   anilist_id?: number;
   mal_id?: number;
+  kitsu_id?: number;
+  anidb_id?: number;
+  thetvdb_id?: number;
   themoviedb_id?: { tv?: number; movie?: number } | number;
   imdb_id?: string[] | string;
+  'anime-planet_id'?: string | number;
+  anisearch_id?: number;
+  livechart_id?: number;
   season?: { tvdb?: number; tmdb?: number } | number;
   type?: string;
+}
+
+export interface ExternalDatabaseLink {
+  id: string;
+  name: string;
+  url: string;
+  domain: string;
+}
+
+export interface AnimeMappingResult {
+  anilistId: number;
+  malId: number | null;
+  kitsuId: number | null;
+  tmdbId: number | null;
+  tvdbId: number | null;
+  anidbId: number | null;
+  animePlanetId: string | null;
+  anisearchId: number | null;
+  livechartId: number | null;
+  imdbId: string | null;
+  season: number;
+  type: 'movie' | 'tv';
+  databases: ExternalDatabaseLink[];
 }
 
 let cache: FribbAnimeItem[] | null = null;
 let lastFetchTime = 0;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 horas
 
-export async function getAnimeMapping(anilistId: number | string) {
+export async function getAnimeMapping(anilistId: number | string): Promise<AnimeMappingResult | null> {
   const numId = Number(anilistId);
   if (!numId || isNaN(numId)) return null;
 
@@ -66,11 +96,80 @@ export async function getAnimeMapping(anilistId: number | string) {
         season = item.season;
       }
 
+      const type = item.type === 'Movie' ? ('movie' as const) : ('tv' as const);
+      const malId = item.mal_id ?? null;
+      const kitsuId = item.kitsu_id ?? null;
+      const tvdbId = item.thetvdb_id ?? null;
+      const anidbId = item.anidb_id ?? null;
+      const animePlanetId = item['anime-planet_id'] ? String(item['anime-planet_id']) : null;
+      const anisearchId = item.anisearch_id ?? null;
+      const livechartId = item.livechart_id ?? null;
+
+      const databases: ExternalDatabaseLink[] = [];
+
+      if (tvdbId) {
+        databases.push({
+          id: 'tvdb',
+          name: 'TheTVDB',
+          url: `https://thetvdb.com/dereferrer/series/${tvdbId}`,
+          domain: 'thetvdb.com',
+        });
+      }
+      if (anidbId) {
+        databases.push({
+          id: 'anidb',
+          name: 'AniDB',
+          url: `https://anidb.net/anime/${anidbId}`,
+          domain: 'anidb.net',
+        });
+      }
+      if (animePlanetId) {
+        databases.push({
+          id: 'anime-planet',
+          name: 'Anime-Planet',
+          url: `https://www.anime-planet.com/anime/${animePlanetId}`,
+          domain: 'anime-planet.com',
+        });
+      }
+      if (anisearchId) {
+        databases.push({
+          id: 'anisearch',
+          name: 'aniSearch',
+          url: `https://www.anisearch.com/anime/${anisearchId}`,
+          domain: 'anisearch.com',
+        });
+      }
+      if (livechartId) {
+        databases.push({
+          id: 'livechart',
+          name: 'LiveChart.me',
+          url: `https://www.livechart.me/anime/${livechartId}`,
+          domain: 'livechart.me',
+        });
+      }
+      if (imdbId) {
+        databases.push({
+          id: 'imdb',
+          name: 'IMDb',
+          url: `https://www.imdb.com/title/${imdbId}`,
+          domain: 'imdb.com',
+        });
+      }
+
       return {
+        anilistId: numId,
+        malId,
+        kitsuId,
         tmdbId,
+        tvdbId,
+        anidbId,
+        animePlanetId,
+        anisearchId,
+        livechartId,
         imdbId,
         season,
-        type: item.type === 'Movie' ? ('movie' as const) : ('tv' as const),
+        type,
+        databases,
       };
     }
   }

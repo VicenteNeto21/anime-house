@@ -141,8 +141,33 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                 </div>
               </Link>
             ))
-          ) : query && !loading && (
+          ) : query && !loading ? (
             <p className="text-center text-slate-500 py-10">Nenhum resultado encontrado para &ldquo;{query}&rdquo;</p>
+          ) : !query && (
+            <div className="bg-slate-900/50 border border-white/5 rounded-2xl p-5">
+              <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4">
+                Atalhos Rápidos
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {[
+                  { href: '/lista', label: 'Catálogo de Animes' },
+                  { href: '/lista?sort=POPULARITY_DESC', label: 'Top 100 Populares' },
+                  { href: '/calendario', label: 'Calendário Semanal' },
+                  { href: '/generos', label: 'Explorar Gêneros' },
+                  { href: '/noticias', label: 'Portal de Notícias' },
+                  { href: '/perfil', label: 'Minha Biblioteca' },
+                ].map((shortcut) => (
+                  <Link
+                    key={shortcut.href}
+                    href={shortcut.href}
+                    onClick={onClose}
+                    className="px-4 py-3 rounded-xl bg-white/[0.03] hover:bg-blue-600/15 border border-white/5 hover:border-blue-500/30 text-xs font-bold text-slate-300 hover:text-white transition-all"
+                  >
+                    {shortcut.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
           )}
         </div>
       </div>

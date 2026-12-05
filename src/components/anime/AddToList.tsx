@@ -65,14 +65,16 @@ export default function AddToList({ animeId, totalEpisodes }: AddToListProps) {
   }, [animeId]);
 
   useEffect(() => {
-    const token = getEffectiveToken();
-    if (token) {
-      setIsLogged(true);
-      fetchStatus(token, false);
-    } else {
-      setIsLogged(false);
-      setLoading(false);
-    }
+    queueMicrotask(() => {
+      const token = getEffectiveToken();
+      if (token) {
+        setIsLogged(true);
+        fetchStatus(token, false);
+      } else {
+        setIsLogged(false);
+        setLoading(false);
+      }
+    });
 
     const handleSync = () => {
       const t = getEffectiveToken();
@@ -91,9 +93,9 @@ export default function AddToList({ animeId, totalEpisodes }: AddToListProps) {
 
     setUpdating(true);
     try {
-      let currentProgress = progress !== undefined ? progress : (userList?.progress || 0);
+      const currentProgress = progress !== undefined ? progress : (userList?.progress || 0);
       let targetStatus = status;
-      let currentScore = score !== undefined ? score : (userList?.score || 0);
+      const currentScore = score !== undefined ? score : (userList?.score || 0);
 
       // Regras de negócio automáticas
       if (totalEpisodes && currentProgress >= totalEpisodes && targetStatus !== 'COMPLETED') {
@@ -120,9 +122,10 @@ export default function AddToList({ animeId, totalEpisodes }: AddToListProps) {
 
   if (!isLogged) {
     return (
-      <button 
+      <button
+        type="button"
         onClick={() => router.push('/login')}
-        className="w-full flex items-center justify-center gap-3 py-4 bg-blue-600 hover:bg-blue-500 rounded-2xl text-[10px] font-black text-white uppercase tracking-[0.2em] transition-all shadow-lg shadow-blue-600/20 group"
+        className="w-full flex items-center justify-center gap-2.5 py-3.5 bg-blue-600 hover:bg-blue-500 rounded-xl text-[11px] font-black text-white uppercase tracking-widest transition-colors cursor-pointer group"
       >
         <RefreshCw className="w-3.5 h-3.5 group-hover:rotate-180 transition-transform duration-700" />
         Conectar AniList
@@ -148,7 +151,7 @@ export default function AddToList({ animeId, totalEpisodes }: AddToListProps) {
           disabled={updating}
           className={`w-full flex items-center justify-between px-5 py-4 rounded-2xl text-[10px] font-black uppercase tracking-[0.15em] transition-all border group/btn ${
             userList 
-              ? `${currentStatus?.bg} ${currentStatus?.color} border-white/10 hover:border-white/20 hover:brightness-110 shadow-lg shadow-black/20` 
+              ? `${currentStatus?.bg} ${currentStatus?.color} border-white/10 hover:border-white/20 hover:brightness-110` 
               : 'bg-slate-900/80 hover:bg-slate-800 text-slate-400 border-white/5'
           }`}
         >

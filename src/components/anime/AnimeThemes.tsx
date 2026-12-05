@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Music, Disc3, ExternalLink, Copy, Check, ChevronDown } from 'lucide-react';
+import SegmentedControl, { type SegmentedOption } from '@/components/ui/SegmentedControl';
 import type { AnimeThemesData } from '@/lib/jikan';
 
 interface AnimeThemesProps {
@@ -207,6 +208,22 @@ export default function AnimeThemes({ themes, animeTitle }: AnimeThemesProps) {
   const showOpenings = themes.openings.length > 0 && (filter === 'all' || filter === 'op');
   const showEndings = themes.endings.length > 0 && (filter === 'all' || filter === 'ed');
 
+  const filterOptions: SegmentedOption<'all' | 'op' | 'ed'>[] = [
+    { value: 'all', label: 'Todas' },
+    ...(themes.openings.length > 0
+      ? [{ value: 'op' as const, label: `Aberturas (${themes.openings.length})` }]
+      : []),
+    ...(themes.endings.length > 0
+      ? [
+          {
+            value: 'ed' as const,
+            label: `Encerramentos (${themes.endings.length})`,
+            activeClassName: 'bg-emerald-600 text-white',
+          },
+        ]
+      : []),
+  ];
+
   return (
     <section id="themes">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -215,39 +232,12 @@ export default function AnimeThemes({ themes, animeTitle }: AnimeThemesProps) {
           Trilha Sonora (OP &amp; ED)
         </h2>
 
-        <div className="flex items-center gap-1.5 bg-slate-900/80 border border-white/5 p-1 rounded-xl self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => setFilter('all')}
-            className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer ${
-              filter === 'all' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Todas
-          </button>
-          {themes.openings.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setFilter('op')}
-              className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer ${
-                filter === 'op' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Aberturas ({themes.openings.length})
-            </button>
-          )}
-          {themes.endings.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setFilter('ed')}
-              className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer ${
-                filter === 'ed' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Encerramentos ({themes.endings.length})
-            </button>
-          )}
-        </div>
+        <SegmentedControl
+          value={filter}
+          onChange={setFilter}
+          options={filterOptions}
+          className="self-start sm:self-auto"
+        />
       </div>
 
       <div className={`grid grid-cols-1 ${showOpenings && showEndings ? 'md:grid-cols-2' : ''} gap-6`}>

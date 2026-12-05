@@ -11,10 +11,12 @@ import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import AdBanner from '@/components/ads/AdBanner';
 import AnimeThemes from '@/components/anime/AnimeThemes';
 import MultiSourceStats from '@/components/anime/MultiSourceStats';
+import AnimeScoreChart from '@/components/anime/AnimeScoreChart';
+import AnimeAdaptationCard from '@/components/anime/AnimeAdaptationCard';
 import { ADSENSE_SLOTS } from '@/lib/adsense';
 import { getAnimeThemes } from '@/lib/jikan';
 import { getMultiSourceStats } from '@/lib/multiSource';
-import { Star, List, Flame, Heart, Tv, Play } from 'lucide-react';
+import { Star, List, Flame, Heart, Tv, Globe, ExternalLink } from 'lucide-react';
 
 export const revalidate = 86400; // Cache ISR por 24 horas
 
@@ -49,7 +51,7 @@ export default async function AnimeDetailsPage({
     notFound();
   }
 
-  const [themes, multiSources] = await Promise.all([
+  const [themes, multiData] = await Promise.all([
     getAnimeThemes(anime.malId),
     getMultiSourceStats(anime),
   ]);
@@ -268,7 +270,7 @@ export default async function AnimeDetailsPage({
                 <Tv className="w-6 h-6 text-blue-500" />
                 Assista Oficialmente
               </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                 {/* Links Dinâmicos do AniList — usa o ícone colorido da própria plataforma */}
                 {anime.externalLinks && anime.externalLinks.length > 0 &&
                   anime.externalLinks
@@ -282,31 +284,34 @@ export default async function AnimeDetailsPage({
                           href={link.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-3 px-4 py-3 bg-slate-800/60 border border-white/8 rounded-2xl hover:border-blue-500/40 hover:bg-slate-700/60 transition-all group shadow-lg"
+                          className="flex items-center justify-between gap-3 px-4 py-3 bg-slate-800/40 border border-white/10 rounded-xl hover:border-blue-500/40 hover:bg-slate-800/80 transition-colors group"
                           title={`Ver ${link.site}`}
                         >
-                          {link.icon ? (
-                            <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center">
-                              <Image
-                                src={link.icon}
-                                alt={link.site}
-                                width={28}
-                                height={28}
-                                unoptimized
-                                className="object-contain"
-                              />
-                            </div>
-                          ) : (
-                            <div
-                              className="w-8 h-8 flex-shrink-0 rounded-lg flex items-center justify-center text-white"
-                              style={{ backgroundColor: iconColor + '33', border: `1px solid ${iconColor}44` }}
-                            >
-                              <Play className="w-3.5 h-3.5" style={{ color: iconColor, fill: iconColor }} />
-                            </div>
-                          )}
-                          <span className="text-xs font-black text-slate-200 group-hover:text-white uppercase truncate">
-                            {link.site}
-                          </span>
+                          <div className="flex items-center gap-3 min-w-0">
+                            {link.icon ? (
+                              <div className="w-8 h-8 flex-shrink-0 rounded-lg bg-white/5 border border-white/10 p-1.5 flex items-center justify-center">
+                                <Image
+                                  src={link.icon}
+                                  alt={link.site}
+                                  width={20}
+                                  height={20}
+                                  unoptimized
+                                  className="w-full h-full object-contain"
+                                />
+                              </div>
+                            ) : (
+                              <div
+                                className="w-8 h-8 flex-shrink-0 rounded-lg flex items-center justify-center"
+                                style={{ backgroundColor: iconColor + '22', border: `1px solid ${iconColor}44` }}
+                              >
+                                <Globe className="w-4 h-4" style={{ color: iconColor }} />
+                              </div>
+                            )}
+                            <span className="text-xs font-bold text-slate-200 group-hover:text-white uppercase truncate">
+                              {link.site}
+                            </span>
+                          </div>
+                          <ExternalLink className="w-3 h-3 text-slate-500 group-hover:text-blue-400 shrink-0 transition-colors" />
                         </a>
                       );
                     })
@@ -351,22 +356,25 @@ export default async function AnimeDetailsPage({
                       href={directLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-3 px-4 py-3 bg-slate-800/60 border border-white/8 rounded-2xl hover:border-white/20 hover:bg-slate-700/60 transition-all group shadow-lg"
+                      className="flex items-center justify-between gap-3 px-4 py-3 bg-slate-800/40 border border-white/10 rounded-xl hover:border-white/20 hover:bg-slate-800/80 transition-colors group"
                       title={`Assistir na ${platform.name}`}
                     >
-                      <div
-                        className="w-8 h-8 flex-shrink-0 rounded-lg flex items-center justify-center"
-                        style={{ backgroundColor: platform.color + '22', border: `1px solid ${platform.color}44` }}
-                        dangerouslySetInnerHTML={{ __html: platform.svg }}
-                      />
-                      <span className="text-xs font-black text-slate-300 group-hover:text-white uppercase truncate">
-                        {platform.name}
-                      </span>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className="w-8 h-8 flex-shrink-0 rounded-lg p-1.5 flex items-center justify-center"
+                          style={{ backgroundColor: platform.color + '22', border: `1px solid ${platform.color}44` }}
+                          dangerouslySetInnerHTML={{ __html: platform.svg }}
+                        />
+                        <span className="text-xs font-bold text-slate-300 group-hover:text-white uppercase truncate">
+                          {platform.name}
+                        </span>
+                      </div>
+                      <ExternalLink className="w-3 h-3 text-slate-500 group-hover:text-white shrink-0 transition-colors" />
                     </a>
                   );
                 })}
               </div>
-              <p className="mt-6 text-sm text-slate-500 font-medium italic leading-relaxed border-t border-white/5 pt-4">
+              <p className="mt-6 text-sm text-slate-400 font-medium leading-relaxed border-t border-white/5 pt-4">
                 Apoie a indústria oficial assistindo em plataformas licenciadas.
               </p>
             </section>
@@ -518,9 +526,13 @@ export default async function AnimeDetailsPage({
 
             <AdBanner slot={ADSENSE_SLOTS.animeDetail} format="auto" />
 
-            <MultiSourceStats sources={multiSources} />
+            <MultiSourceStats sources={multiData.sources} databases={multiData.databases} />
+
+            <AnimeScoreChart stats={anime.stats} />
 
             <AnimeThemes themes={themes} animeTitle={anime.title} />
+
+            <AnimeAdaptationCard adaptations={anime.adaptations} source={anime.source} />
 
             {/* 4. Recommendations (Novo) */}
             {anime.recommendations && anime.recommendations.length > 0 && (

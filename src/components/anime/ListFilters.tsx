@@ -3,7 +3,23 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AniListAPI } from '@/lib/api';
 import { useState, useEffect, useCallback } from 'react';
-import { Search, LayoutGrid, List } from 'lucide-react';
+import {
+  Search,
+  LayoutGrid,
+  List,
+  X,
+  ArrowUpDown,
+  Tag,
+  Sparkles,
+  Calendar,
+  CheckCircle2,
+  Radio,
+  Mic,
+  Trophy,
+  RotateCcw,
+} from 'lucide-react';
+import SegmentedControl from '@/components/ui/SegmentedControl';
+import Dropdown from '@/components/ui/Dropdown';
 
 interface ListFiltersProps {
   genres: string[];
@@ -19,8 +35,24 @@ export default function ListFilters({ genres }: ListFiltersProps) {
   const currentSeason = searchParams.get('season') || '';
   const currentView = searchParams.get('view') || 'grid';
   const currentSearch = searchParams.get('search') || '';
+  const currentStatus = searchParams.get('status') || '';
+  const currentDubbed = searchParams.get('dubbed') || '';
 
   const [searchTerm, setSearchTerm] = useState(currentSearch);
+
+  const updateFilters = useCallback(
+    (key: string, value: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (value) {
+        params.set(key, value);
+      } else {
+        params.delete(key);
+      }
+      params.set('page', '1');
+      router.push(`/lista?${params.toString()}`, { scroll: false });
+    },
+    [searchParams, router]
+  );
 
   // Debounce for search
   useEffect(() => {
@@ -30,22 +62,26 @@ export default function ListFilters({ genres }: ListFiltersProps) {
       }
     }, 500);
     return () => clearTimeout(timer);
-  }, [searchTerm]);
+  }, [searchTerm, currentSearch, updateFilters]);
 
-  const updateFilters = (key: string, value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (value) {
-      params.set(key, value);
-    } else {
-      params.delete(key);
-    }
-    params.set('page', '1');
-    router.push(`/lista?${params.toString()}`, { scroll: false });
+  const hasActiveFilters = Boolean(
+    currentGenre ||
+      currentYear ||
+      currentSeason ||
+      currentSearch ||
+      currentStatus ||
+      currentDubbed ||
+      currentSort !== 'TRENDING_DESC'
+  );
+
+  const clearAllFilters = () => {
+    setSearchTerm('');
+    const params = new URLSearchParams();
+    if (currentView === 'list') params.set('view', 'list');
+    router.push(`/lista${params.toString() ? `?${params.toString()}` : ''}`, { scroll: false });
   };
 
-  const years = Array.from({ length: 36 }, (_, i) => (2025 - i).toString());
-
-  const sorts = [
+  const sortOptions = [
     { label: 'Tendência', value: 'TRENDING_DESC' },
     { label: 'Populares', value: 'POPULARITY_DESC' },
     { label: 'Melhor Avaliados', value: 'SCORE_DESC' },
@@ -53,121 +89,144 @@ export default function ListFilters({ genres }: ListFiltersProps) {
     { label: 'Antigos', value: 'START_DATE_ASC' },
   ];
 
-  const seasons = [
+  const genreOptions = [
+    { label: 'Todos', value: '' },
+    ...genres.map((g) => ({
+      label: AniListAPI.maps.genres[g] || g,
+      value: g,
+    })),
+  ];
+
+  const seasonOptions = [
+    { label: 'Todas', value: '' },
     { label: 'Inverno', value: 'WINTER' },
     { label: 'Primavera', value: 'SPRING' },
     { label: 'Verão', value: 'SUMMER' },
     { label: 'Outono', value: 'FALL' },
   ];
 
+  const yearOptions = [
+    { label: 'Todos', value: '' },
+    ...Array.from({ length: 36 }, (_, i) => {
+      const y = (2025 - i).toString();
+      return { label: y, value: y };
+    }),
+  ];
+
+  const quickTags = [
+    { label: 'Finalizados', key: 'status', value: 'FINISHED', icon: CheckCircle2 },
+    { label: 'Em Lançamento', key: 'status', value: 'RELEASING', icon: Radio },
+    { label: 'Dublados', key: 'dubbed', value: 'true', icon: Mic },
+    { label: 'Top 100', key: 'sort', value: 'SCORE_DESC', icon: Trophy },
+  ];
+
   return (
-    <div className="flex flex-col gap-6 w-full lg:w-auto">
+    <div className="flex flex-col gap-5 w-full lg:w-auto">
       {/* Search & View Toggle Row */}
       <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-        <div className="relative w-full md:w-80 group">
-          <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-blue-500 transition-colors" />
+        <div className="flex items-center gap-3 w-full md:w-96 bg-slate-900 border border-white/10 hover:border-white/20 focus-within:border-blue-500 rounded-xl px-4 transition-colors group">
+          <Search className="w-4 h-4 shrink-0 text-slate-400 group-focus-within:text-blue-400 transition-colors" />
           <input
             type="text"
-            placeholder="Pesquisar por nome..."
+            placeholder="Pesquisar anime por nome..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-slate-900 border border-white/5 rounded-xl pl-12 pr-4 py-3 text-sm font-medium text-white focus:outline-none focus:border-blue-500/50 transition-all placeholder:text-slate-600"
+            className="w-full bg-transparent border-none py-3 text-sm font-medium text-white focus:outline-none placeholder:text-slate-500"
+            aria-label="Pesquisar anime por nome"
           />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                updateFilters('search', '');
+              }}
+              className="shrink-0 p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              aria-label="Limpar pesquisa"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
-        <div className="flex bg-slate-900 p-1 rounded-xl border border-white/5 self-end md:self-auto">
-          <button
-            onClick={() => updateFilters('view', 'grid')}
-            className={`px-4 py-2 rounded-lg text-xs font-black transition-all flex items-center gap-2 ${currentView === 'grid' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20' : 'text-slate-500 hover:text-white'}`}
-          >
-            <LayoutGrid className="w-4 h-4" />
-            Grade
-          </button>
-          <button
-            onClick={() => updateFilters('view', 'list')}
-            className={`px-4 py-2 rounded-lg text-xs font-black transition-all flex items-center gap-2 ${currentView === 'list' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20' : 'text-slate-500 hover:text-white'}`}
-          >
-            <List className="w-4 h-4" />
-            Lista
-          </button>
-        </div>
+        <SegmentedControl
+          value={currentView === 'list' ? 'list' : 'grid'}
+          onChange={(val) => updateFilters('view', val)}
+          className="self-end md:self-auto"
+          options={[
+            { value: 'grid', label: 'Grade', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
+            { value: 'list', label: 'Lista', icon: <List className="w-3.5 h-3.5" /> },
+          ]}
+        />
       </div>
 
-      {/* Selects Row */}
+      {/* Custom Dropdowns Row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="space-y-1.5">
-          <label className="text-[9px] font-black uppercase tracking-widest text-slate-600 ml-1">Ordenar</label>
-          <select 
-            value={currentSort}
-            onChange={(e) => updateFilters('sort', e.target.value)}
-            className="w-full bg-slate-900 border border-white/5 rounded-lg px-4 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-blue-500 transition-all appearance-none cursor-pointer"
-          >
-            {sorts.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
-        </div>
+        <Dropdown
+          label="Ordenar"
+          value={currentSort}
+          options={sortOptions}
+          onChange={(val) => updateFilters('sort', val)}
+          icon={<ArrowUpDown className="w-3.5 h-3.5" />}
+        />
 
-        <div className="space-y-1.5">
-          <label className="text-[9px] font-black uppercase tracking-widest text-slate-600 ml-1">Gênero</label>
-          <select 
-            value={currentGenre}
-            onChange={(e) => updateFilters('genre', e.target.value)}
-            className="w-full bg-slate-900 border border-white/5 rounded-lg px-4 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-blue-500 transition-all appearance-none cursor-pointer"
-          >
-            <option value="">Todos</option>
-            {genres.map(g => (
-              <option key={g} value={g}>{AniListAPI.maps.genres[g] || g}</option>
-            ))}
-          </select>
-        </div>
+        <Dropdown
+          label="Gênero"
+          value={currentGenre}
+          options={genreOptions}
+          onChange={(val) => updateFilters('genre', val)}
+          icon={<Tag className="w-3.5 h-3.5" />}
+        />
 
-        <div className="space-y-1.5">
-          <label className="text-[9px] font-black uppercase tracking-widest text-slate-600 ml-1">Temporada</label>
-          <select 
-            value={currentSeason}
-            onChange={(e) => updateFilters('season', e.target.value)}
-            className="w-full bg-slate-900 border border-white/5 rounded-lg px-4 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-blue-500 transition-all appearance-none cursor-pointer"
-          >
-            <option value="">Todas</option>
-            {seasons.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
-        </div>
+        <Dropdown
+          label="Temporada"
+          value={currentSeason}
+          options={seasonOptions}
+          onChange={(val) => updateFilters('season', val)}
+          icon={<Sparkles className="w-3.5 h-3.5" />}
+        />
 
-        <div className="space-y-1.5">
-          <label className="text-[9px] font-black uppercase tracking-widest text-slate-600 ml-1">Ano</label>
-          <select 
-            value={currentYear}
-            onChange={(e) => updateFilters('year', e.target.value)}
-            className="w-full bg-slate-900 border border-white/5 rounded-lg px-4 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-blue-500 transition-all appearance-none cursor-pointer"
-          >
-            <option value="">Todos</option>
-            {years.map(y => <option key={y} value={y}>{y}</option>)}
-          </select>
-        </div>
+        <Dropdown
+          label="Ano"
+          value={currentYear}
+          options={yearOptions}
+          onChange={(val) => updateFilters('year', val)}
+          icon={<Calendar className="w-3.5 h-3.5" />}
+        />
       </div>
 
       {/* Quick Filters */}
-      <div className="flex flex-wrap gap-2">
-        {[
-          { label: 'Finalizados', key: 'status', value: 'FINISHED' },
-          { label: 'Em Lançamento', key: 'status', value: 'RELEASING' },
-          { label: 'Dublados', key: 'dubbed', value: 'true' },
-          { label: 'Top 100', key: 'sort', value: 'SCORE_DESC' },
-        ].map((tag) => {
+      <div className="flex flex-wrap items-center gap-2">
+        {quickTags.map((tag) => {
           const isActive = searchParams.get(tag.key) === tag.value;
+          const IconComp = tag.icon;
           return (
             <button
               key={tag.label}
+              type="button"
               onClick={() => updateFilters(tag.key, isActive ? '' : tag.value)}
-              className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border transition-all ${
-                isActive 
-                  ? 'bg-blue-600 border-blue-500 text-white' 
-                  : 'bg-slate-900 border-white/5 text-slate-500 hover:text-white hover:border-white/10'
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider border transition-colors cursor-pointer ${
+                isActive
+                  ? 'bg-blue-600 border-blue-500 text-white'
+                  : 'bg-slate-900 border-white/10 text-slate-400 hover:text-white hover:border-white/20'
               }`}
             >
+              <IconComp className="w-3 h-3" />
               {tag.label}
             </button>
           );
         })}
+
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={clearAllFilters}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer ml-auto sm:ml-1"
+          >
+            <RotateCcw className="w-3 h-3" />
+            Limpar filtros
+          </button>
+        )}
       </div>
     </div>
   );

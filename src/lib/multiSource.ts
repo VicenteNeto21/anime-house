@@ -1,4 +1,4 @@
-import { getAnimeMapping } from '@/lib/server/anime-mapping';
+import { getAnimeMapping, type AnimeMappingResult, type ExternalDatabaseLink } from '@/lib/server/anime-mapping';
 import type { Anime } from '@/lib/api';
 
 export interface SourceStat {
@@ -9,6 +9,11 @@ export interface SourceStat {
   secondaryLabel: string | null;
   url: string | null;
   accentColor: string;
+}
+
+export interface MultiSourceResult {
+  sources: SourceStat[];
+  databases: ExternalDatabaseLink[];
 }
 
 async function fetchMalStats(malId?: number | null): Promise<SourceStat | null> {
@@ -51,34 +56,34 @@ async function fetchMalStats(malId?: number | null): Promise<SourceStat | null> 
   }
 }
 
-async function fetchKitsuStats(title: string): Promise<SourceStat | null> {
-  if (!title) return null;
+async function fetchKitsuStats(title: string, kitsuId?: number | null): Promise<SourceStat | null> {
+  if (!title && !kitsuId) return null;
 
   try {
     const baseUrl = process.env.NEXT_PUBLIC_KITSU_BASE_URL || 'https://kitsu.io/api/edge';
-    const res = await fetch(
-      `${baseUrl}/anime?filter[text]=${encodeURIComponent(title)}&page[limit]=1`,
-      {
-        headers: { Accept: 'application/vnd.api+json' },
-        next: { revalidate: 86400 },
-        signal: AbortSignal.timeout(3500),
-      }
-    );
+    const endpoint = kitsuId
+      ? `${baseUrl}/anime/${kitsuId}`
+      : `${baseUrl}/anime?filter[text]=${encodeURIComponent(title)}&page[limit]=1`;
+
+    const res = await fetch(endpoint, {
+      headers: { Accept: 'application/vnd.api+json' },
+      next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(3500),
+    });
     if (!res.ok) return null;
 
-    const json = (await res.json()) as {
-      data?: Array<{
-        id: string;
-        attributes?: {
-          slug?: string;
-          averageRating?: string | null;
-          ratingRank?: number | null;
-          popularityRank?: number | null;
-        };
-      }>;
+    type KitsuItem = {
+      id: string;
+      attributes?: {
+        slug?: string;
+        averageRating?: string | null;
+        ratingRank?: number | null;
+        popularityRank?: number | null;
+      };
     };
 
-    const item = json.data?.[0];
+    const json = (await res.json()) as { data?: KitsuItem | KitsuItem[] };
+    const item = Array.isArray(json.data) ? json.data[0] : json.data;
     if (!item) return null;
 
     const attrs = item.attributes;
@@ -102,59 +107,56 @@ async function fetchKitsuStats(title: string): Promise<SourceStat | null> {
   }
 }
 
-async function fetchTmdbStats(anilistId: string | number): Promise<SourceStat | null> {
-  try {
-    const mapping = await getAnimeMapping(anilistId);
-    if (!mapping?.tmdbId) return null;
+async function fetchTmdbStats(mapping: AnimeMappingResult | null): Promise<SourceStat | null> {
+  if (!mapping?.tmdbId) return null;
 
-    const mediaType = mapping.type === 'movie' ? 'movie' : 'tv';
-    const tmdbUrl = `https://www.themoviedb.org/${mediaType}/${mapping.tmdbId}`;
-    const apiKey = process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
+  const mediaType = mapping.type === 'movie' ? 'movie' : 'tv';
+  const tmdbUrl = `https://www.themoviedb.org/${mediaType}/${mapping.tmdbId}`;
+  const apiKey = process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
-    let score: string | null = null;
-    let secondaryLabel: string | null = mapping.imdbId ? `IMDb ${mapping.imdbId}` : `TMDB #${mapping.tmdbId}`;
+  let score: string | null = null;
+  let secondaryLabel: string | null = mapping.imdbId ? `IMDb ${mapping.imdbId}` : `TMDB #${mapping.tmdbId}`;
 
-    if (apiKey) {
-      try {
-        const res = await fetch(
-          `https://api.themoviedb.org/3/${mediaType}/${mapping.tmdbId}?api_key=${apiKey}&language=pt-BR`,
-          {
-            next: { revalidate: 86400 },
-            signal: AbortSignal.timeout(3500),
-          }
-        );
-        if (res.ok) {
-          const data = (await res.json()) as {
-            vote_average?: number;
-            vote_count?: number;
-          };
-          if (data.vote_average && data.vote_average > 0) {
-            score = `${data.vote_average.toFixed(1)} / 10`;
-          }
-          if (data.vote_count && data.vote_count > 0) {
-            secondaryLabel = `${data.vote_count.toLocaleString('pt-BR')} votos`;
-          }
+  if (apiKey) {
+    try {
+      const res = await fetch(
+        `https://api.themoviedb.org/3/${mediaType}/${mapping.tmdbId}?api_key=${apiKey}&language=pt-BR`,
+        {
+          next: { revalidate: 86400 },
+          signal: AbortSignal.timeout(3500),
         }
-      } catch {
-        // Fallback para apenas link + ID mapeado
+      );
+      if (res.ok) {
+        const data = (await res.json()) as {
+          vote_average?: number;
+          vote_count?: number;
+        };
+        if (data.vote_average && data.vote_average > 0) {
+          score = `${data.vote_average.toFixed(1)} / 10`;
+        }
+        if (data.vote_count && data.vote_count > 0) {
+          secondaryLabel = `${data.vote_count.toLocaleString('pt-BR')} votos`;
+        }
       }
+    } catch {
+      // Fallback para apenas link + ID mapeado
     }
-
-    return {
-      id: 'tmdb',
-      name: 'TMDB',
-      badge: mediaType === 'movie' ? 'Filme' : 'Série TV',
-      score,
-      secondaryLabel,
-      url: tmdbUrl,
-      accentColor: '#01B4E4',
-    };
-  } catch {
-    return null;
   }
+
+  return {
+    id: 'tmdb',
+    name: 'TMDB',
+    badge: mediaType === 'movie' ? 'Filme' : 'Série TV',
+    score,
+    secondaryLabel,
+    url: tmdbUrl,
+    accentColor: '#01B4E4',
+  };
 }
 
-export async function getMultiSourceStats(anime: Anime): Promise<SourceStat[]> {
+export async function getMultiSourceStats(anime: Anime): Promise<MultiSourceResult> {
+  const mapping = await getAnimeMapping(anime.id);
+
   const anilistStat: SourceStat = {
     id: 'anilist',
     name: 'AniList',
@@ -167,10 +169,12 @@ export async function getMultiSourceStats(anime: Anime): Promise<SourceStat[]> {
     accentColor: '#02A9FF',
   };
 
+  const malId = anime.malId || mapping?.malId;
+
   const [malRes, kitsuRes, tmdbRes] = await Promise.allSettled([
-    fetchMalStats(anime.malId),
-    fetchKitsuStats(anime.title),
-    fetchTmdbStats(anime.id),
+    fetchMalStats(malId),
+    fetchKitsuStats(anime.title, mapping?.kitsuId),
+    fetchTmdbStats(mapping),
   ]);
 
   const sources: SourceStat[] = [anilistStat];
@@ -185,5 +189,8 @@ export async function getMultiSourceStats(anime: Anime): Promise<SourceStat[]> {
     sources.push(tmdbRes.value);
   }
 
-  return sources;
+  return {
+    sources,
+    databases: mapping?.databases ?? [],
+  };
 }

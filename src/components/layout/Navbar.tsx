@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import SearchModal from '@/components/search/SearchModal';
+import { ButtonLink } from '@/components/ui/Button';
 import { useSession, signOut } from 'next-auth/react';
 import {
   Search,
@@ -111,16 +112,16 @@ export default function Navbar() {
           </div>
 
           <div className="flex items-center gap-4 md:gap-5">
-            <div className="flex items-center gap-3 md:gap-4 text-white/80 md:border-r border-white/5 md:pr-5">
+            <div className="flex items-center gap-3 md:border-r border-white/10 md:pr-4">
               <button
                 onClick={() => setIsSearchOpen(true)}
-                className="hover:text-[#3b82f6] transition-all cursor-pointer min-w-[44px] min-h-[44px] px-2.5 flex items-center justify-center gap-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/5"
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
                 aria-label="Abrir busca de animes (Ctrl+K)"
               >
                 <Search className="w-4 h-4" />
-                <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 bg-slate-900/90 border border-white/10 rounded">
-                  Ctrl K
-                </kbd>
+                <span className="hidden md:inline text-[11px] font-medium text-slate-500">
+                  Ctrl+K
+                </span>
               </button>
             </div>
 
@@ -194,18 +195,15 @@ export default function Navbar() {
                 )}
               </div>
             ) : (
-              <Link
-                href="/login"
-                className="flex items-center gap-2 px-3.5 py-1.5 md:px-4 md:py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-black uppercase tracking-wider transition-all shadow-lg shadow-blue-600/20 active:scale-95 cursor-pointer min-h-[38px]"
-              >
+              <ButtonLink href="/login" variant="primary" size="md">
                 <LogIn className="w-3.5 h-3.5" />
                 <span>Entrar</span>
-              </Link>
+              </ButtonLink>
             )}
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg bg-white/5 border border-white/5 text-white/70 hover:text-white transition-all cursor-pointer"
+              className="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
               aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { EmbedSource, AudioOption } from '@/lib/embeds';
 import {
   SkipBack,
@@ -15,6 +15,9 @@ import {
   Minimize,
   ChevronsRight,
   ChevronsLeft,
+  Moon,
+  Sun,
+  Keyboard,
 } from 'lucide-react';
 
 interface PlayerControlsBarProps {
@@ -40,6 +43,8 @@ interface PlayerControlsBarProps {
   // View Modes
   isTheaterMode: boolean;
   onToggleTheaterMode: () => void;
+  isLightsOff: boolean;
+  onToggleLightsOff: () => void;
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
 }
@@ -63,15 +68,22 @@ export default function PlayerControlsBar({
   onAudioChange,
   isTheaterMode,
   onToggleTheaterMode,
+  isLightsOff,
+  onToggleLightsOff,
   sidebarOpen,
   onToggleSidebar,
 }: PlayerControlsBarProps) {
   const serverMenuRef = useRef<HTMLDivElement>(null);
+  const shortcutsRef = useRef<HTMLDivElement>(null);
+  const [showShortcuts, setShowShortcuts] = useState(false);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (serverMenuRef.current && !serverMenuRef.current.contains(e.target as Node)) {
         onCloseServerMenu();
+      }
+      if (shortcutsRef.current && !shortcutsRef.current.contains(e.target as Node)) {
+        setShowShortcuts(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -81,67 +93,70 @@ export default function PlayerControlsBar({
   const currentSource = sources.find((s) => s.id === activeSourceId) || sources[0];
 
   return (
-    <div className="relative z-30 flex flex-wrap items-center gap-2 md:gap-3 bg-slate-900/60 p-2.5 md:p-3 rounded-2xl border border-white/5 backdrop-blur-md">
+    <div className="relative z-30 flex flex-wrap items-center gap-2 md:gap-3 bg-slate-900/85 p-2.5 md:p-3 rounded-2xl border border-white/10">
       {/* Episode Navigation */}
       <div className="flex items-center gap-1.5">
         <button
+          type="button"
           onClick={onPrevEp}
           disabled={!hasPrev}
-          className="w-9 h-9 flex items-center justify-center bg-slate-800/80 border border-white/5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-700/80 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-          title="Episódio anterior"
+          className="w-9 h-9 flex items-center justify-center bg-slate-800/80 border border-white/10 rounded-xl text-slate-300 hover:text-white hover:bg-slate-700/80 transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+          title="Episódio anterior (Tecla P)"
           aria-label="Episódio anterior"
         >
           <SkipBack className="w-4 h-4" />
         </button>
 
-        <div className="px-3.5 py-2 bg-slate-800/80 border border-white/5 rounded-xl flex items-center select-none">
-          <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest">
+        <div className="px-3.5 py-2 bg-slate-800/80 border border-white/10 rounded-xl flex items-center select-none">
+          <span className="text-[11px] font-black text-blue-400 uppercase tracking-widest">
             EP {currentEp.toString().padStart(2, '0')}
           </span>
-          <span className="text-[10px] text-slate-600 mx-1.5">/</span>
-          <span className="text-[10px] font-bold text-slate-400">
+          <span className="text-[11px] text-slate-500 mx-1.5">/</span>
+          <span className="text-[11px] font-bold text-slate-300">
             {totalEps || '??'}
           </span>
         </div>
 
         <button
+          type="button"
           onClick={onNextEp}
           disabled={!hasNext}
-          className="w-9 h-9 flex items-center justify-center bg-slate-800/80 border border-white/5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-700/80 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-          title="Próximo episódio"
+          className="w-9 h-9 flex items-center justify-center bg-slate-800/80 border border-white/10 rounded-xl text-slate-300 hover:text-white hover:bg-slate-700/80 transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+          title="Próximo episódio (Tecla N)"
           aria-label="Próximo episódio"
         >
           <SkipForward className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Divider */}
       <div className="h-6 w-px bg-white/10 hidden md:block" />
 
       {/* Torrent Button */}
       <button
+        type="button"
         onClick={onOpenTorrentModal}
-        className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+        className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer ${
           hasActiveTorrent
-            ? 'bg-indigo-600 border border-indigo-400 text-white shadow-lg shadow-indigo-600/30'
-            : 'bg-indigo-600/20 hover:bg-indigo-600/40 border border-indigo-500/30 text-indigo-300 hover:text-white'
+            ? 'bg-indigo-600 border border-indigo-400 text-white'
+            : 'bg-indigo-600/15 hover:bg-indigo-600/30 border border-indigo-500/30 text-indigo-300 hover:text-white'
         }`}
         title="Buscar torrents via Webtor P2P"
       >
         <Magnet className="w-3.5 h-3.5 text-indigo-400" />
-        {hasActiveTorrent ? 'Trocar Torrent/Seed' : 'Buscar Torrent'}
+        {hasActiveTorrent ? 'Trocar Torrent' : 'Torrent'}
       </button>
 
       {/* Server Selector or Active Server Badge */}
       {sources.length > 1 ? (
         <div className="relative" ref={serverMenuRef}>
           <button
+            type="button"
             onClick={onToggleServerMenu}
-            className="flex items-center gap-2 px-3.5 py-2 bg-slate-800/80 border border-white/5 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-300 hover:text-white hover:bg-slate-700/80 transition-all"
+            className="flex items-center gap-2 px-3.5 py-2 bg-slate-800/80 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-wider text-slate-200 hover:text-white hover:bg-slate-700/80 transition-colors cursor-pointer"
             aria-expanded={showServerMenu}
             aria-haspopup="true"
           >
-            <Server className="w-3 h-3 text-blue-500" />
+            <Server className="w-3 h-3 text-blue-400" />
             <span className="truncate max-w-[120px] md:max-w-none">{currentSource?.name || 'Servidor'}</span>
             <ChevronDown
               className={`w-3 h-3 text-slate-400 transition-transform ${showServerMenu ? 'rotate-180' : ''}`}
@@ -149,9 +164,9 @@ export default function PlayerControlsBar({
           </button>
 
           {showServerMenu && (
-            <div className="absolute bottom-full mb-2 left-0 w-64 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl py-2 z-50 max-h-80 overflow-y-auto">
+            <div className="absolute bottom-full mb-2 left-0 w-64 bg-slate-900 border border-white/10 rounded-2xl py-2 z-50 max-h-80 overflow-y-auto">
               <div className="px-3 py-2 border-b border-white/5">
-                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">
+                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
                   Selecionar Servidor
                 </p>
               </div>
@@ -161,8 +176,9 @@ export default function PlayerControlsBar({
                   return (
                     <button
                       key={s.id}
+                      type="button"
                       onClick={() => onSelectSource(s.id)}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[10px] font-bold transition-all ${
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${
                         isSelected
                           ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30'
                           : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -172,13 +188,13 @@ export default function PlayerControlsBar({
                         <span
                           className={`w-2 h-2 rounded-full ${
                             s.provider === 'streambetter'
-                              ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]'
+                              ? 'bg-emerald-400'
                               : s.provider === 'embedplay'
-                              ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]'
+                              ? 'bg-amber-400'
                               : s.provider === 'webtor'
-                              ? 'bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.6)]'
+                              ? 'bg-indigo-400'
                               : s.provider === 'maximaimg'
-                              ? 'bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.6)]'
+                              ? 'bg-cyan-400'
                               : 'bg-blue-500'
                           }`}
                         />
@@ -186,7 +202,7 @@ export default function PlayerControlsBar({
                       </div>
                       <div className="flex items-center gap-1.5 flex-shrink-0">
                         {s.audioLabel && (
-                          <span className="text-[8px] font-black px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 uppercase">
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 uppercase">
                             {s.audioLabel}
                           </span>
                         )}
@@ -200,19 +216,20 @@ export default function PlayerControlsBar({
           )}
         </div>
       ) : sources.length === 1 ? (
-        <div className="flex items-center gap-2 px-3.5 py-2 bg-slate-800/80 border border-white/5 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-300 select-none">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+        <div className="flex items-center gap-2 px-3.5 py-2 bg-slate-800/80 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-wider text-slate-200 select-none">
+          <span className="w-2 h-2 rounded-full bg-emerald-400" />
           <span className="truncate max-w-[140px] md:max-w-none">{sources[0].name}</span>
         </div>
       ) : null}
 
       {/* Audio Selector Tabs */}
-      <div className="flex items-center bg-slate-800/80 p-0.5 rounded-xl border border-white/5">
+      <div className="flex items-center bg-slate-950/70 p-0.5 rounded-xl border border-white/10">
         <button
+          type="button"
           onClick={() => onAudioChange('leg')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer ${
             audio === 'leg'
-              ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
+              ? 'bg-blue-600 text-white'
               : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -222,10 +239,11 @@ export default function PlayerControlsBar({
         </button>
 
         <button
+          type="button"
           onClick={() => onAudioChange('dub')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer ${
             audio === 'dub'
-              ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
+              ? 'bg-blue-600 text-white'
               : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -237,15 +255,70 @@ export default function PlayerControlsBar({
 
       {/* Right side tools */}
       <div className="flex items-center gap-2 ml-auto">
+        {/* Keyboard Shortcuts */}
+        <div className="relative hidden md:block" ref={shortcutsRef}>
+          <button
+            type="button"
+            onClick={() => setShowShortcuts((prev) => !prev)}
+            className={`w-9 h-9 flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+              showShortcuts
+                ? 'bg-blue-600 text-white border-blue-500'
+                : 'bg-slate-800/80 border-white/10 text-slate-300 hover:text-white hover:bg-slate-700/80'
+            }`}
+            title="Atalhos de teclado"
+            aria-label="Atalhos de teclado"
+          >
+            <Keyboard className="w-4 h-4" />
+          </button>
+
+          {showShortcuts && (
+            <div className="absolute bottom-full right-0 mb-2 w-56 bg-slate-900 border border-white/10 rounded-2xl p-3.5 z-50 space-y-2">
+              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">
+                Atalhos do Player
+              </p>
+              {[
+                { key: 'N', desc: 'Próximo episódio' },
+                { key: 'P', desc: 'Episódio anterior' },
+                { key: 'L', desc: 'Luzes apagadas' },
+                { key: 'T', desc: 'Modo teatro' },
+                { key: 'B', desc: 'Lista de episódios' },
+              ].map((s) => (
+                <div key={s.key} className="flex items-center justify-between text-xs">
+                  <span className="text-slate-300">{s.desc}</span>
+                  <kbd className="px-2 py-0.5 rounded bg-slate-800 border border-white/10 text-[10px] font-bold text-white">
+                    {s.key}
+                  </kbd>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Lights Off (Conforto Visual) */}
+        <button
+          type="button"
+          onClick={onToggleLightsOff}
+          className={`w-9 h-9 flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+            isLightsOff
+              ? 'bg-amber-500/20 text-amber-300 border-amber-400/40'
+              : 'bg-slate-800/80 border-white/10 text-slate-300 hover:text-white hover:bg-slate-700/80'
+          }`}
+          title={isLightsOff ? 'Acender luzes (L)' : 'Apagar luzes para conforto visual (L)'}
+          aria-label={isLightsOff ? 'Acender luzes' : 'Apagar luzes'}
+        >
+          {isLightsOff ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </button>
+
         {/* Theater Mode Button */}
         <button
+          type="button"
           onClick={onToggleTheaterMode}
-          className={`w-9 h-9 flex items-center justify-center rounded-xl border transition-all ${
+          className={`w-9 h-9 flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
             isTheaterMode
-              ? 'bg-blue-600 text-white border-blue-400/40 shadow-lg shadow-blue-500/20'
-              : 'bg-slate-800/80 border-white/5 text-slate-400 hover:text-white hover:bg-slate-700/80'
+              ? 'bg-blue-600 text-white border-blue-500'
+              : 'bg-slate-800/80 border-white/10 text-slate-300 hover:text-white hover:bg-slate-700/80'
           }`}
-          title={isTheaterMode ? 'Sair do Modo Teatro' : 'Modo Teatro'}
+          title={isTheaterMode ? 'Sair do Modo Teatro (T)' : 'Modo Teatro (T)'}
           aria-label={isTheaterMode ? 'Sair do Modo Teatro' : 'Modo Teatro'}
         >
           {isTheaterMode ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
@@ -253,9 +326,10 @@ export default function PlayerControlsBar({
 
         {/* Sidebar Toggle for Desktop */}
         <button
+          type="button"
           onClick={onToggleSidebar}
-          className="hidden lg:flex w-9 h-9 items-center justify-center bg-slate-800/80 border border-white/5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700/80 transition-all"
-          title={sidebarOpen ? 'Recolher barra de episódios' : 'Expandir barra de episódios'}
+          className="hidden lg:flex w-9 h-9 items-center justify-center bg-slate-800/80 border border-white/10 rounded-xl text-slate-300 hover:text-white hover:bg-slate-700/80 transition-colors cursor-pointer"
+          title={sidebarOpen ? 'Recolher episódios (B)' : 'Expandir episódios (B)'}
           aria-label={sidebarOpen ? 'Recolher barra de episódios' : 'Expandir barra de episódios'}
         >
           {sidebarOpen ? <ChevronsRight className="w-4 h-4" /> : <ChevronsLeft className="w-4 h-4" />}

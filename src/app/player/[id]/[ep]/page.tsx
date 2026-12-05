@@ -66,7 +66,6 @@ export default function PlayerPage() {
   const [imdbId, setImdbId] = useState<string | null>(null);
   const [tmdbSeason, setTmdbSeason] = useState<number>(1);
   const [loading, setLoading] = useState(true);
-  const [tmdbLoading, setTmdbLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Player state
@@ -76,6 +75,7 @@ export default function PlayerPage() {
   const [showServerMenu, setShowServerMenu] = useState(false);
   const [iframeKey, setIframeKey] = useState(0);
   const [isTheaterMode, setIsTheaterMode] = useState(false);
+  const [isLightsOff, setIsLightsOff] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [aniskip, setAniskip] = useState<SkipTime[]>([]);
   const [showNextCountdown, setShowNextCountdown] = useState(false);
@@ -116,7 +116,6 @@ export default function PlayerPage() {
     if (!anime) return;
 
     const findTmdbId = async () => {
-      setTmdbLoading(true);
       try {
         // 1. Tentar primeiro busca com AniList ID direto (mapeamento Fribb/anime-lists sem necessidade de API key)
         const directResult = await TMDBAPI.findIdByTitle(anime.title, animeIdNum);
@@ -188,8 +187,6 @@ export default function PlayerPage() {
         console.warn('TMDB_NOT_FOUND: Nenhum TMDB ID encontrado para', anime.title);
       } catch (err) {
         console.error('TMDB_SEARCH_ERROR:', err);
-      } finally {
-        setTmdbLoading(false);
       }
     };
 
@@ -208,13 +205,15 @@ export default function PlayerPage() {
       effectiveSlug,
       imdbId || undefined
     );
-    if (streamSources.length > 0) {
-      if (!streamSources.find((s) => s.id === activeSource) || ((tmdbId || imdbId) && activeSource === 'maximaimg')) {
-        setActiveSource(streamSources[0].id);
+    queueMicrotask(() => {
+      if (streamSources.length > 0) {
+        if (!streamSources.find((s) => s.id === activeSource) || ((tmdbId || imdbId) && activeSource === 'maximaimg')) {
+          setActiveSource(streamSources[0].id);
+        }
       }
-    }
-    setSources(streamSources);
-    setIframeKey((prev) => prev + 1);
+      setSources(streamSources);
+      setIframeKey((prev) => prev + 1);
+    });
   }, [anime, slug, tmdbId, imdbId, tmdbSeason, currentEp, audio, activeSource]);
 
   // 4. Save watch history
@@ -270,6 +269,46 @@ export default function PlayerPage() {
       setShowNextCountdown(true);
     }
   }, [hasNext]);
+
+  // Atalhos globais de teclado do Player (N, P, L, T, B, Esc)
+  useEffect(() => {
+    const handleShortcuts = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'n' && hasNext) {
+        e.preventDefault();
+        goToEp(currentEp + 1);
+      } else if (key === 'p' && hasPrev) {
+        e.preventDefault();
+        goToEp(currentEp - 1);
+      } else if (key === 'l') {
+        e.preventDefault();
+        setIsLightsOff((prev) => !prev);
+      } else if (key === 't') {
+        e.preventDefault();
+        setIsTheaterMode((prev) => !prev);
+      } else if (key === 'b') {
+        e.preventDefault();
+        setSidebarOpen((prev) => !prev);
+      } else if (key === 'escape') {
+        setIsLightsOff(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleShortcuts);
+    return () => window.removeEventListener('keydown', handleShortcuts);
+  }, [hasNext, hasPrev, currentEp, goToEp]);
 
   // 7. StreamBetter postMessage listener (progresso e autoplay do próximo episódio)
   useEffect(() => {
@@ -370,7 +409,16 @@ export default function PlayerPage() {
   const epTitle = epData?.title ? translateEpisodeTitle(epData.title) : `Episódio ${currentEp}`;
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#05080f]">
+    <div className="flex flex-col min-h-screen bg-[#06080e]">
+      {/* Modo Luzes Apagadas (Ambient Dimming para conforto visual) */}
+      {isLightsOff && (
+        <div
+          onClick={() => setIsLightsOff(false)}
+          className="fixed inset-0 bg-black/90 z-40 transition-opacity cursor-pointer"
+          aria-label="Acender luzes"
+        />
+      )}
+
       {/* Background Banner */}
       <div className="absolute top-0 left-0 w-full h-[45vh] opacity-15 pointer-events-none overflow-hidden">
         <Image
@@ -402,9 +450,9 @@ export default function PlayerPage() {
 
         <div className={`mt-4 flex flex-col ${isTheaterMode ? '' : 'lg:flex-row'} gap-6`}>
           {/* ─── Main Player Area ─── */}
-          <div className="flex-1 min-w-0 flex flex-col gap-4">
+          <div className={`flex-1 min-w-0 flex flex-col gap-4 ${isLightsOff ? 'relative z-50' : ''}`}>
             {/* Player Container */}
-            <div className="relative z-10 w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/5 shadow-2xl shadow-black/80 group">
+            <div className="relative z-10 w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 group">
               {displaySources.length === 0 ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-center">
                   <VideoOff className="w-8 h-8 text-slate-700 mx-auto mb-2" />
@@ -487,6 +535,8 @@ export default function PlayerPage() {
               onAudioChange={setAudio}
               isTheaterMode={isTheaterMode}
               onToggleTheaterMode={() => setIsTheaterMode(!isTheaterMode)}
+              isLightsOff={isLightsOff}
+              onToggleLightsOff={() => setIsLightsOff(!isLightsOff)}
               sidebarOpen={sidebarOpen}
               onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
             />
