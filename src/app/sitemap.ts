@@ -2,7 +2,10 @@ import { MetadataRoute } from 'next';
 import { AniListAPI } from '@/lib/api';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXTAUTH_URL || 'https://animehouse.com.br';
+  const baseUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXTAUTH_URL ||
+    'https://animehousemdo.vercel.app';
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {

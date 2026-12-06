@@ -23,7 +23,7 @@ export default function GoogleTagScript() {
     <Script
       id="google-tag-manager"
       src={`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(GTM_ID)}`}
-      strategy="afterInteractive"
+      strategy="lazyOnload"
     />
   );
 }

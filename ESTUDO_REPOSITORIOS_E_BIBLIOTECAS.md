@@ -155,4 +155,44 @@ Para evoluir o site sem quebrar nada e sem inflar o bundle:
 9. **Dashboard de Estatísticas no Perfil** com **Recharts** + cache reativo com **TanStack Query**.
 
 ---
-*Documento de estudo gerado para planejamento técnico e evolução contínua do Anime House.*
+
+## 4. 📚 Biblioteca de Estudos: Arquitetura, Algoritmos, Alcance & Receita
+
+Referências selecionadas de **livros e artigos técnicos** para evoluir o código do Anime House, crescer o tráfego orgânico e aumentar a receita sustentável sem comprometer a velocidade do site.
+
+### 🏗️ 4.1 Boas Práticas, Arquitetura & Carreira
+| Obra / Autor | Foco Principal | Aplicação Direta no Anime House |
+| :--- | :--- | :--- |
+| ***A Philosophy of Software Design*** *(John Ousterhout)* | Redução de complexidade e módulos profundos com interfaces simples. | Manter `src/lib/` desacoplado da UI (ex.: `episode-mapper.ts`, `embeds.ts`, `ratelimit.ts`). |
+| ***Clean Code*** *(Robert C. Martin)* | Legibilidade, funções pequenas, nomes claros e tratamento de erros. | Padronização de componentes, validações e rotas `/api/*`. |
+| ***Refactoring (2ª ed.)*** *(Martin Fowler)* | Melhorar design de código existente sem quebrar comportamento. | Evolução incremental de páginas grandes (`/perfil`, `/player/[id]/[ep]`). |
+| ***The Pragmatic Programmer (2ª ed.)*** *(Hunt & Thomas)* | DRY, ortogonalidade, automação e mentalidade de engenharia. | Reaproveitamento de helpers (`similarity.ts`, `anizip.ts`) em vez de duplicar lógica. |
+| ***Fundamentals of Software Architecture*** *(Richards & Ford)* | Trade-offs estruturais, fronteiras entre módulos e governança. | Separação clara entre Server Components (RSC), Client Islands e rotas Serverless. |
+| ***Designing Data-Intensive Applications (2ª ed.)*** *(Martin Kleppmann)* | Sistemas distribuídos, consistência, caches e processamento confiável. | Estratégia de cache em camadas (ISR + Redis/Upstash + TanStack Query + Serwist PWA). |
+| ***System Design Interview Vol. 1 & 2*** *(Alex Xu)* | Padrões visuais práticos: Rate Limiter, notificações, crawlers e escala. | Arquitetura do nosso `@upstash/ratelimit` e agregação de APIs externas com fallback. |
+| ***Domain-Driven Design*** *(Eric Evans)* | Modelar o código em torno do domínio real do negócio. | Tipagem unificada de mídia, episódios, mapeamentos e histórico. |
+
+### 🧮 4.2 Algoritmos & Fundamentos
+| Obra / Referência | Foco Principal | Aplicação Direta no Anime House |
+| :--- | :--- | :--- |
+| ***Grokking Algorithms (2ª ed.)*** *(Aditya Bhargava)* | Busca, ordenação, grafos, tabelas hash e programação dinâmica ilustrados. | Base para `similarity.ts` (Levenshtein + Sørensen-Dice), ordenação e árvore de relações (`AnimeRelationsTree.tsx`). |
+| ***Introduction to Algorithms (CLRS)*** *(Cormen et al.)* | Referência completa de estruturas de dados e análise assintótica. | Otimização de buscas em listas grandes (`Fribb/anime-lists` ~39k itens, `Fuse.js`, `lru-cache`). |
+
+### 📈 4.3 Alcance Orgânico, SEO Técnico & Busca por IA (GEO/AEO)
+| Obra / Artigo | Foco Principal | Aplicação Direta no Anime House |
+| :--- | :--- | :--- |
+| ***Product-Led SEO*** *(Eli Schwartz)* | Construir crescimento orgânico escalável na própria arquitetura do produto. | Páginas programáticas ricas e indexáveis (`/anime/[id]`, `/generos`, `/lista`, `/calendario`). |
+| ***CITED: How to Get Your Business Recommended by AI*** *(Chris McCarron)* | GEO/AEO: como fazer o portal ser citado por ChatGPT, Perplexity e Google AI Overviews. | Dados estruturados (`schema-dts` `TVSeries`/`Movie`), resumos objetivos e metadados consistentes. |
+| ***The Art of SEO (4ª ed.)*** *(Enge, Spencer & Stricchiola)* | Rastreamento, indexação, arquitetura de links internos e canonicals. | `/sitemap.xml`, `robots.txt`, `opengraph-image.tsx` e `Breadcrumbs`. |
+| ***Using Generative AI for SEO*** *(Eric Enge & Adrián Ridner)* | Escalar planejamento editorial e palavras-chave sem perder qualidade. | Enriquecer guias de episódios, notícias e descrições em PT-BR. |
+
+### 💰 4.4 Receita (AdSense / Mídia), Retenção & Performance Web
+| Obra / Guia Oficial | Foco Principal | Aplicação Direta no Anime House |
+| :--- | :--- | :--- |
+| ***Hooked*** *(Nir Eyal)* | Loop de hábito (gatilho → ação → recompensa variável → investimento). | Retenção recorrente via `ContinueWatching`, `Calendário`, `Frase do Dia` e listas no `/perfil` (aumenta pageviews/RPM). |
+| ***Killing Marketing*** *(Joe Pulizzi & Robert Rose)* | Transformar portal de conteúdo em ativo de mídia com receita diversificada. | Não depender só de cliques baratos: combinar AdSense bem posicionado, SEO forte e audiência fiel. |
+| ***web.dev — Core Web Vitals*** ([web.dev/articles/vitals](https://web.dev/articles/vitals)) | Métricas de campo reais: **LCP < 2.5s**, **INP < 200ms**, **CLS < 0.1**. | Reservar espaço fixo em `AdBanner` (CLS = 0), lazy-load de scripts de terceiros e RSC para manter RPM alto sem punição no Google. |
+| ***Patterns.dev*** ([patterns.dev](https://www.patterns.dev)) | Padrões modernos de React/Next.js (Server Components, Islands, Streaming `<Suspense>`). | Streaming progressivo em `/anime/[id]` (`Suspense` para `SakugaSection`, `Screenshots`, `EpisodesSection`) sem travar o carregamento inicial. |
+
+---
+*Documento de estudo atualizado com referências técnicas, algoritmos, alcance orgânico e monetização do Anime House.*

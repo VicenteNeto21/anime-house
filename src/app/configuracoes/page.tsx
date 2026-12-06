@@ -468,6 +468,11 @@ export default function SettingsPage() {
                     { value: 'vidlink', label: 'VidLink', description: 'Internacional HD' },
                     { value: '1337embed', label: '1337embed', description: 'AniList / TMDB' },
                     { value: 'megaplay', label: 'MegaPlay', description: 'AniList direto' },
+                    { value: 'vidfast', label: 'VidFast', description: 'TMDB Multi-CC (PT)' },
+                    { value: 'vidsrc', label: 'VidSrc.to', description: 'TMDB Multi-CC (PT)' },
+                    { value: 'embedsu', label: 'Embed.su', description: 'TMDB Multi-CC' },
+                    { value: 'smashystream', label: 'SmashyStream', description: 'TMDB Multi-CC' },
+                    { value: '2embed', label: '2Embed', description: 'TMDB Multi-CC' },
                     { value: 'streambetter', label: 'StreamBetter', description: 'Multi-fontes VIP' },
                     { value: 'webtor', label: 'Webtor (P2P)', description: 'Streaming via torrent' },
                   ]}

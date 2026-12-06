@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { Metadata } from 'next';
-import type { Movie, TVSeries, WithContext } from 'schema-dts';
+import type { BreadcrumbList, Movie, TVSeries, WithContext } from 'schema-dts';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -162,11 +162,19 @@ export async function generateMetadata({
     description: cleanDesc
       ? `Tudo sobre ${anime.title}. ${cleanDesc.slice(0, 150)}...`
       : `Confira sinopse, guia de episódios, elenco e detalhes de ${anime.title} no Anime House.`,
+    alternates: {
+      canonical: `${SITE_URL}/anime/${anime.id}`,
+    },
     openGraph: {
       title: anime.title,
       description: cleanDesc.slice(0, 160),
-      images: [anime.banner || anime.poster],
+      url: `${SITE_URL}/anime/${anime.id}`,
       type: 'video.tv_show',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: anime.title,
+      description: cleanDesc.slice(0, 160),
     },
   };
 }
@@ -254,11 +262,27 @@ export default async function AnimeDetailsPage({
         })),
       };
 
+  const breadcrumbJsonLd: WithContext<BreadcrumbList> = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Animes', item: `${SITE_URL}/lista` },
+      { '@type': 'ListItem', position: 3, name: anime.title, item: `${SITE_URL}/anime/${anime.id}` },
+    ],
+  };
+
   return (
     <div className="flex flex-col min-h-screen bg-slate-950">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c'),
+        }}
       />
 
       {/* Hero Banner */}

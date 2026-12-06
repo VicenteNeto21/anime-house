@@ -1,26 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Magnet, 
-  X, 
-  Languages, 
-  Mic, 
-  Layers, 
-  Loader2, 
-  Search, 
-  Database, 
-  Subtitles, 
-  ArrowUp, 
-  ArrowDown, 
-  HardDrive, 
-  User, 
-  Calendar, 
-  Flag 
+import {
+  Magnet,
+  X,
+  Search,
+  Loader2,
+  ArrowUp,
+  ArrowDown,
+  HardDrive,
+  Play,
 } from 'lucide-react';
 import { sanitizeMagnetUri } from '@/lib/security/magnet';
+import { calculateTitleSimilarity } from '@/lib/similarity';
 
 export interface TorrentResult {
   title: string;
@@ -35,49 +29,106 @@ export interface TorrentResult {
   subs?: string[];
 }
 
-const LANG_MAP: Record<string, { name: string, flag: React.ReactNode }> = {
-  'pt': { name: 'Português (Brasil)', flag: <img src="https://flagcdn.com/w20/br.png" alt="BR" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'pt-br': { name: 'Português (Brasil)', flag: <img src="https://flagcdn.com/w20/br.png" alt="BR" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'br': { name: 'Português (Brasil)', flag: <img src="https://flagcdn.com/w20/br.png" alt="BR" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'en': { name: 'English', flag: <img src="https://flagcdn.com/w20/us.png" alt="US" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'eng': { name: 'English', flag: <img src="https://flagcdn.com/w20/us.png" alt="US" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'es': { name: 'Español', flag: <img src="https://flagcdn.com/w20/es.png" alt="ES" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'spa': { name: 'Español', flag: <img src="https://flagcdn.com/w20/es.png" alt="ES" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'jp': { name: 'Japanese', flag: <img src="https://flagcdn.com/w20/jp.png" alt="JP" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'jap': { name: 'Japanese', flag: <img src="https://flagcdn.com/w20/jp.png" alt="JP" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'ja': { name: 'Japanese', flag: <img src="https://flagcdn.com/w20/jp.png" alt="JP" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'zh': { name: 'Chinese', flag: <img src="https://flagcdn.com/w20/cn.png" alt="CN" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'ru': { name: 'Russian', flag: <img src="https://flagcdn.com/w20/ru.png" alt="RU" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'fr': { name: 'French', flag: <img src="https://flagcdn.com/w20/fr.png" alt="FR" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'de': { name: 'German', flag: <img src="https://flagcdn.com/w20/de.png" alt="DE" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'it': { name: 'Italian', flag: <img src="https://flagcdn.com/w20/it.png" alt="IT" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'ar': { name: 'Arabic', flag: <img src="https://flagcdn.com/w20/sa.png" alt="SA" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-  'id': { name: 'Indonesian', flag: <img src="https://flagcdn.com/w20/id.png" alt="ID" className="w-3.5 h-2.5 rounded-sm object-cover inline-block" /> },
-};
+function extractInfoHash(magnet: string): string {
+  const match = magnet.match(/xt=urn:btih:([a-zA-Z0-9]+)/i);
+  return match ? match[1].toLowerCase() : magnet;
+}
+
+function cleanReleaseTitle(title: string): string {
+  return title
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\.(mkv|mp4|avi|srt|ass)$/i, ' ')
+    .replace(/[._]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function scoreTorrentResult(
+  torrent: TorrentResult,
+  targetTitles: string[],
+  currentEp?: number
+): number {
+  let score = 0;
+
+  // 1. Seeders (escala logarítmica para não deixar batch antigo dominar episódio exato)
+  score += Math.log10(Math.max(0, torrent.seeders) + 1) * 18;
+  if (torrent.seeders === 0) score -= 25;
+
+  // 2. Similaridade com o título alvo (limpando [Fansub] e (1080p))
+  const cleaned = cleanReleaseTitle(torrent.title);
+  let bestSim = 0;
+  for (const target of targetTitles) {
+    if (!target) continue;
+    bestSim = Math.max(bestSim, calculateTitleSimilarity(target, cleaned));
+  }
+  score += bestSim * 35;
+
+  // 3. Match exato do número do episódio e penalidade para batch
+  if (currentEp && currentEp > 0) {
+    const epStr = String(currentEp);
+    const epPad = epStr.padStart(2, '0');
+    const exactEpRegex = new RegExp(
+      `(?:^|[\\s\\-_\\[]|E|EP)(?:0*${epStr}|${epPad})(?:v\\d+)?(?=$|[\\s\\-_\\].(])`,
+      'i'
+    );
+    const isBatch = /\b(batch|complete|season\s*\d+\s*[-–]|01\s*[-–~]\s*\d{2,3})\b/i.test(
+      torrent.title
+    );
+
+    if (exactEpRegex.test(torrent.title) && !isBatch) {
+      score += 45;
+    } else if (isBatch) {
+      score -= 30;
+    }
+  }
+
+  // 4. Bônus leve por qualidade
+  if (/\b1080p\b/i.test(torrent.title)) score += 6;
+  else if (/\b720p\b/i.test(torrent.title)) score += 3;
+
+  return score;
+}
+
+async function safeFetchTorrentApi(
+  url: string
+): Promise<{ results: TorrentResult[]; ok: boolean }> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return { results: [], ok: false };
+    const data = (await res.json()) as { results?: TorrentResult[] };
+    return {
+      results: Array.isArray(data.results) ? data.results : [],
+      ok: true,
+    };
+  } catch {
+    return { results: [], ok: false };
+  }
+}
 
 function parseLanguagesFromTitle(title: string) {
-  let audio: string[] = [];
-  let subs: string[] = [];
+  const audio: string[] = [];
+  const subs: string[] = [];
   const lowerTitle = title.toLowerCase();
 
-  if (lowerTitle.includes('dublado') || lowerTitle.includes('pt-br') || lowerTitle.includes('[pt-br]')) {
-    audio.push('pt');
+  if (lowerTitle.match(/\b(pt-br|ptbr|portugues|dublado|dual[\s-]?audio.*pt)\b/)) {
+    audio.push('PT-BR');
   }
-  if (lowerTitle.includes('dual-audio') || lowerTitle.includes('dual audio')) {
-    audio.push('jp', 'pt');
+  if (lowerTitle.match(/\b(eng|english|dual[\s-]?audio|multi[\s-]?audio)\b/)) {
+    audio.push('EN');
   }
-  if (lowerTitle.includes('multi-audio') || lowerTitle.includes('multi')) {
-    audio.push('jp', 'en', 'pt', 'es');
-  }
-  
-  if (lowerTitle.includes('legendado') || lowerTitle.includes('sub') || lowerTitle.includes('multi-subs')) {
-    subs.push('pt');
+  if (lowerTitle.match(/\b(jap|jp|japanese|raw)\b/)) {
+    audio.push('JP');
   }
 
-  if (audio.length === 0) audio.push('jp');
-  if (subs.length === 0 && !lowerTitle.includes('raw')) subs.push('pt');
+  if (lowerTitle.match(/\b(pt-br|ptbr|legendado|legenda pt)\b/)) {
+    subs.push('PT-BR');
+  }
+  if (lowerTitle.match(/\b(eng|english|multisubs?|multi-subs?|subsplease|erai-raws)\b/)) {
+    subs.push('EN');
+  }
 
-  return { audio: Array.from(new Set(audio)), subs: Array.from(new Set(subs)) };
+  return { audio, subs };
 }
 
 interface TorrentModalProps {
@@ -89,7 +140,20 @@ interface TorrentModalProps {
   currentEp?: number;
 }
 
-export default function TorrentModal({ isOpen, onClose, defaultQuery, onSelectMagnet, animeTitles, currentEp }: TorrentModalProps) {
+const AUDIO_OPTIONS: Array<{ id: 'RAW' | 'DUB' | 'MULTI'; label: string }> = [
+  { id: 'RAW', label: 'Legendado' },
+  { id: 'DUB', label: 'Dublado PT' },
+  { id: 'MULTI', label: 'Multi-Áudio' },
+];
+
+export default function TorrentModal({
+  isOpen,
+  onClose,
+  defaultQuery,
+  onSelectMagnet,
+  animeTitles,
+  currentEp,
+}: TorrentModalProps) {
   const [query, setQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
   const [audioType, setAudioType] = useState<'RAW' | 'DUB' | 'MULTI'>('RAW');
@@ -105,78 +169,145 @@ export default function TorrentModal({ isOpen, onClose, defaultQuery, onSelectMa
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const searchQuery = submittedQuery.trim();
-      // RAW/LEG usa categoria 1_2 (English-translated), DUB e MULTI usam 1_0 (Todos) pois podem estar em RAW ou Non-English
       const searchCategory = audioType === 'RAW' ? '1_2' : '1_0';
 
       let queries = [searchQuery];
       if (audioType === 'DUB' && !searchQuery.toLowerCase().match(/(dublado|pt-br)/)) {
         queries = [`${searchQuery} PT-BR`, `${searchQuery} Dublado`];
-      } else if (audioType === 'MULTI' && !searchQuery.toLowerCase().match(/(multi-audio|dual-audio|multi)/)) {
-        queries = [
-          `${searchQuery} Dual-Audio`,
-          `${searchQuery} Multi-Audio`,
-          `${searchQuery} MULTi`,
-        ];
+      } else if (
+        audioType === 'MULTI' &&
+        !searchQuery.toLowerCase().match(/(multi-audio|dual-audio|multi)/)
+      ) {
+        queries = [`${searchQuery} Dual-Audio`, `${searchQuery} Multi-Audio`];
       }
 
-      const fetchPromises: Promise<any>[] = [];
-      queries.forEach((q) => {
-        fetchPromises.push(fetch(`/api/nyaa?q=${encodeURIComponent(q)}&c=${searchCategory}`).then((r) => r.json()));
-        fetchPromises.push(fetch(`/api/animetosho?q=${encodeURIComponent(q)}`).then((r) => r.json()));
-        fetchPromises.push(fetch(`/api/nekobt?q=${encodeURIComponent(q)}`).then((r) => r.json()));
-        fetchPromises.push(fetch(`/api/tokyotoshokan?q=${encodeURIComponent(q)}`).then((r) => r.json()));
-        fetchPromises.push(fetch(`/api/piratebay?q=${encodeURIComponent(q)}`).then((r) => r.json()));
-      });
+      const runQueries = async (qList: string[]) => {
+        const urls: string[] = [];
+        qList.forEach((q) => {
+          urls.push(`/api/nyaa?q=${encodeURIComponent(q)}&c=${searchCategory}`);
+          urls.push(`/api/animetosho?q=${encodeURIComponent(q)}`);
+          urls.push(`/api/nekobt?q=${encodeURIComponent(q)}`);
+          urls.push(`/api/tokyotoshokan?q=${encodeURIComponent(q)}`);
+          urls.push(`/api/piratebay?q=${encodeURIComponent(q)}`);
+        });
 
-      const allResponses = await Promise.all(fetchPromises);
+        const settled = await Promise.all(urls.map((u) => safeFetchTorrentApi(u)));
+        const okCount = settled.filter((s) => s.ok).length;
+        const items = settled.flatMap((s) => s.results);
+        return { items, okCount };
+      };
 
-      let combinedResults: TorrentResult[] = [];
-      let hasError = false;
-      let errorMessage = '';
+      let { items: combinedResults, okCount } = await runQueries(queries);
 
-      allResponses.forEach((data) => {
-        if (data.error) {
-          hasError = true;
-          errorMessage = data.error;
+      // Fallback automático com título alternativo (EN/Romaji) se não veio nada
+      if (combinedResults.length === 0 && animeTitles) {
+        const epSuffix = currentEp ? ` ${currentEp.toString().padStart(2, '0')}` : '';
+        const altCandidates = [animeTitles.english, animeTitles.romaji]
+          .map((t) => t?.trim())
+          .filter((t): t is string => Boolean(t))
+          .map((t) => `${t}${epSuffix}`)
+          .filter((t) => t.toLowerCase() !== searchQuery.toLowerCase());
+
+        if (altCandidates.length > 0) {
+          const altRes = await runQueries([altCandidates[0]]);
+          combinedResults = altRes.items;
+          okCount += altRes.okCount;
         }
-        if (data.results) {
-          const enrichedResults = data.results.map((r: TorrentResult) => {
-            if (!r.audio || !r.subs) {
-              const { audio, subs } = parseLanguagesFromTitle(r.title);
-              if (!r.audio) r.audio = audio;
-              if (!r.subs) r.subs = subs;
-            }
-            return r;
-          });
-          combinedResults = [...combinedResults, ...enrichedResults];
-        }
-      });
-
-      if (hasError && combinedResults.length === 0) {
-        throw new Error(errorMessage || 'Erro ao buscar no Nyaa');
       }
 
-      const uniqueResults = Array.from(
-        new Map(combinedResults.map((item) => [item.magnet, item])).values()
+      if (okCount === 0 && combinedResults.length === 0) {
+        throw new Error('Fontes de torrent temporariamente indisponíveis. Tente novamente.');
+      }
+
+      // Enriquecer idiomas e deduplicar por InfoHash (mantendo maior seeders)
+      const byHash = new Map<string, TorrentResult>();
+      for (const raw of combinedResults) {
+        if (!raw.magnet || !raw.title) continue;
+        const parsed = parseLanguagesFromTitle(raw.title);
+        const enriched: TorrentResult = {
+          ...raw,
+          audio: raw.audio?.length ? raw.audio : parsed.audio,
+          subs: raw.subs?.length ? raw.subs : parsed.subs,
+        };
+        const hash = extractInfoHash(enriched.magnet);
+        const existing = byHash.get(hash);
+        if (!existing || enriched.seeders > existing.seeders) {
+          byHash.set(hash, enriched);
+        }
+      }
+
+      const targetTitles = [
+        searchQuery,
+        animeTitles?.english || '',
+        animeTitles?.romaji || '',
+      ].filter(Boolean);
+
+      const uniqueResults = Array.from(byHash.values());
+      uniqueResults.sort(
+        (a, b) =>
+          scoreTorrentResult(b, targetTitles, currentEp) -
+          scoreTorrentResult(a, targetTitles, currentEp)
       );
-      uniqueResults.sort((a, b) => b.seeders - a.seeders);
+
       return uniqueResults;
     },
   });
 
   const error = queryError instanceof Error ? queryError.message : '';
 
-  const searchNyaa = (searchQuery: string) => {
-    if (!searchQuery.trim()) return;
-    setSubmittedQuery(searchQuery.trim());
+  const triggerSearch = (searchQuery: string) => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+    setSourceFilter('ALL');
+    setSubmittedQuery(trimmed);
   };
 
   useEffect(() => {
     if (isOpen && defaultQuery) {
       setQuery(defaultQuery);
       setSubmittedQuery(defaultQuery.trim());
+      setSourceFilter('ALL');
     }
   }, [isOpen, defaultQuery]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  const availableSources = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of results) {
+      const key = (r.source || 'Outro').toUpperCase();
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return Array.from(counts.entries());
+  }, [results]);
+
+  const filteredResults = useMemo(() => {
+    if (sourceFilter === 'ALL') return results;
+    return results.filter((r) => (r.source || '').toUpperCase() === sourceFilter);
+  }, [results, sourceFilter]);
+
+  const quickTitles = useMemo(() => {
+    if (!animeTitles) return [];
+    const seen = new Set<string>();
+    const list: Array<{ label: string; title: string }> = [];
+    const add = (label: string, title?: string) => {
+      const clean = title?.trim();
+      if (!clean || seen.has(clean.toLowerCase())) return;
+      seen.add(clean.toLowerCase());
+      list.push({ label, title: clean });
+    };
+    add('EN', animeTitles.english);
+    add('Romaji', animeTitles.romaji);
+    add('JP', animeTitles.native);
+    return list;
+  }, [animeTitles]);
 
   if (!isOpen) return null;
 
@@ -186,268 +317,225 @@ export default function TorrentModal({ isOpen, onClose, defaultQuery, onSelectMa
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+        onClick={onClose}
+        className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
       >
         <motion.div
-          initial={{ scale: 0.95, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.95, opacity: 0 }}
-          className="bg-slate-900 border border-slate-700 w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+          initial={{ y: 24, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 24, opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          onClick={(e) => e.stopPropagation()}
+          className="w-full sm:max-w-2xl bg-[#0a0f1c] border border-white/10 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
         >
+          {/* Mobile drag handle */}
+          <div className="sm:hidden flex justify-center pt-2.5">
+            <span className="w-10 h-1 rounded-full bg-white/15" />
+          </div>
+
           {/* Header */}
-          <div className="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/50">
-            <h2 className="text-xl font-bold text-white flex items-center gap-2">
-              <Magnet className="w-5 h-5 text-blue-500" /> Buscar Torrent
-            </h2>
-            <button onClick={onClose} aria-label="Fechar" className="text-slate-400 hover:text-white transition-colors">
-              <X className="w-5 h-5" />
+          <div className="px-5 py-4 border-b border-white/5 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center">
+                <Magnet className="w-4 h-4 text-blue-400" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-white leading-tight">Buscar Torrent</h2>
+                <p className="text-[11px] text-slate-400">Reprodução direta P2P via Webtor</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fechar"
+              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+            >
+              <X className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Search Bar */}
-          <div className="p-4 border-b border-slate-800 bg-slate-950">
-            <form 
-              onSubmit={(e) => { e.preventDefault(); searchNyaa(query); }}
+          {/* Busca + Filtros */}
+          <div className="p-4 border-b border-white/5 bg-slate-950/50 space-y-3">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                triggerSearch(query);
+              }}
               className="flex gap-2"
             >
-              <input 
-                type="text" 
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="flex-1 bg-slate-800 text-white border border-slate-700 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500 min-w-0"
-                placeholder="Ex: Jujutsu Kaisen 05"
-              />
-              
-              <div className="flex gap-1 border border-slate-700 bg-slate-800 rounded-lg p-1">
-                <button
-                  type="button"
-                  onClick={() => setAudioType('RAW')}
-                  className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-widest transition-all flex items-center gap-1 ${
-                    audioType === 'RAW' ? 'bg-slate-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-300'
-                  }`}
-                  title="Apenas Legendado (Inglês/Originais)"
-                >
-                  <Languages className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Leg</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAudioType('DUB')}
-                  className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-widest transition-all flex items-center gap-1 ${
-                    audioType === 'DUB' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-300'
-                  }`}
-                  title="Apenas Dublados em PT-BR"
-                >
-                  <Mic className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Dub</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAudioType('MULTI')}
-                  className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-widest transition-all flex items-center gap-1 ${
-                    audioType === 'MULTI' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-300'
-                  }`}
-                  title="Dual-Audio ou Multi-Audio"
-                >
-                  <Layers className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Multi</span>
-                </button>
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="w-full bg-slate-900/90 text-sm text-white border border-white/10 rounded-xl pl-10 pr-3 py-2.5 focus:outline-none focus:border-blue-500 transition-colors"
+                  placeholder="Ex: Jujutsu Kaisen 05"
+                />
               </div>
-
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 disabled={loading}
-                className="bg-blue-600 hover:bg-blue-500 text-white px-4 sm:px-6 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 flex-shrink-0 flex items-center justify-center gap-2"
+                className="px-4 sm:px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition-colors disabled:opacity-50 shrink-0 flex items-center gap-2"
               >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><span className="hidden sm:inline">Buscar</span><Search className="w-4 h-4 sm:hidden" /></>}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Buscar'}
               </button>
             </form>
-          </div>
 
-          {/* Quick Language Search Buttons */}
-          {animeTitles && (
-            <div className="px-4 py-3 border-b border-slate-800 bg-slate-900/50 flex flex-wrap gap-2 items-center">
-              <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest mr-2">Pesquisa rápida:</span>
-              
-              {animeTitles.english && (
-                <button 
-                  onClick={() => {
-                    const newQuery = `${animeTitles.english} ${currentEp?.toString().padStart(2, '0')}`;
-                    setQuery(newQuery);
-                    searchNyaa(newQuery);
-                  }}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-blue-600/20 border border-slate-700 hover:border-blue-500/50 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white transition-all flex items-center gap-1.5"
-                  title={animeTitles.english}
-                >
-                  <img src="https://flagcdn.com/w20/us.png" alt="US" className="w-4 h-3 rounded-sm object-cover" /> Inglês
-                </button>
-              )}
-              
-              {animeTitles.romaji && (
-                <button 
-                  onClick={() => {
-                    const newQuery = `${animeTitles.romaji} ${currentEp?.toString().padStart(2, '0')}`;
-                    setQuery(newQuery);
-                    searchNyaa(newQuery);
-                  }}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-blue-600/20 border border-slate-700 hover:border-blue-500/50 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white transition-all flex items-center gap-1.5"
-                  title={animeTitles.romaji}
-                >
-                  <Languages className="w-3 h-3 text-blue-400" /> Romaji
-                </button>
-              )}
+            {/* Linha compacta de áudio + atalhos */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex rounded-xl bg-slate-900 p-1 border border-white/5">
+                {AUDIO_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setAudioType(opt.id)}
+                    className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+                      audioType === opt.id
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
 
-              {animeTitles.native && (
-                <button 
-                  onClick={() => {
-                    const newQuery = `${animeTitles.native} ${currentEp?.toString().padStart(2, '0')}`;
-                    setQuery(newQuery);
-                    searchNyaa(newQuery);
-                  }}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-blue-600/20 border border-slate-700 hover:border-blue-500/50 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white transition-all flex items-center gap-1.5"
-                  title={animeTitles.native}
-                >
-                  <img src="https://flagcdn.com/w20/jp.png" alt="JP" className="w-4 h-3 rounded-sm object-cover" /> Original
-                </button>
+              {quickTitles.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {quickTitles.map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => {
+                        const epSuffix = currentEp
+                          ? ` ${currentEp.toString().padStart(2, '0')}`
+                          : '';
+                        const nextQ = `${item.title}${epSuffix}`;
+                        setQuery(nextQ);
+                        triggerSearch(nextQ);
+                      }}
+                      title={item.title}
+                      className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-300 hover:text-white transition-colors"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
-          )}
 
-          {/* Source Filter Buttons */}
-          {!loading && !error && results.length > 0 && (
-            <div className="px-4 py-2 border-b border-slate-800 bg-slate-900/30 flex gap-2 overflow-x-auto custom-scrollbar">
-              {['ALL', 'NYAA', 'NEKOBT', 'ANIMETOSHO', 'TOKYOTOSHOKAN', 'PIRATEBAY'].map((source) => (
+            {/* Filtro por fonte (apenas quando há resultados) */}
+            {!loading && availableSources.length > 1 && (
+              <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pt-1">
                 <button
-                  key={source}
-                  onClick={() => setSourceFilter(source)}
-                  className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest whitespace-nowrap transition-all flex items-center gap-1.5 ${
-                    sourceFilter === source
-                      ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20'
-                      : 'bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700'
+                  type="button"
+                  onClick={() => setSourceFilter('ALL')}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${
+                    sourceFilter === 'ALL'
+                      ? 'bg-white/15 text-white'
+                      : 'bg-white/[0.03] text-slate-400 hover:text-white'
                   }`}
                 >
-                  {source === 'ALL' ? 'Todas as Fontes' : source}
+                  Todas ({results.length})
                 </button>
-              ))}
-            </div>
-          )}
-
-          {/* Results Area */}
-          <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
-            {error && (
-              <div className="bg-red-500/10 border border-red-500/20 text-red-400 p-4 rounded-lg text-center mb-4">
-                {error}
-              </div>
-            )}
-            
-            {!loading && !error && results.length === 0 && query && (
-              <div className="text-center text-slate-500 py-10">
-                Nenhum torrent encontrado para "{query}". Tente usar o nome em Inglês ou Romaji (ex: SubsPlease Jujutsu).
-              </div>
-            )}
-
-            {!loading && results.length > 0 && (
-              <div className="flex flex-col gap-2">
-                {results.filter(r => sourceFilter === 'ALL' || r.source?.toUpperCase() === sourceFilter).map((torrent, idx) => (
-                  <div 
-                    key={idx}
-                    onClick={() => {
-                      const clean = sanitizeMagnetUri(torrent.magnet);
-                      if (clean) {
-                        onSelectMagnet(clean);
-                        onClose();
-                      }
-                    }}
-                    className="bg-slate-800/40 hover:bg-slate-800 border border-slate-700/50 hover:border-blue-500/50 p-4 rounded-xl cursor-pointer transition-all group flex flex-col gap-3 relative overflow-hidden"
+                {availableSources.map(([src, count]) => (
+                  <button
+                    key={src}
+                    type="button"
+                    onClick={() => setSourceFilter(src)}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${
+                      sourceFilter === src
+                        ? 'bg-blue-600/30 text-blue-300 border border-blue-500/40'
+                        : 'bg-white/[0.03] text-slate-400 hover:text-white'
+                    }`}
                   >
-                    <div className="absolute top-0 right-0 bottom-0 w-1 bg-blue-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                    
-                    {/* Linha superior: Fonte e Data */}
-                    <div className="flex justify-between items-start gap-2">
-                      <h3 className="text-sm font-medium text-slate-200 group-hover:text-blue-400 line-clamp-2 leading-snug flex-1">
-                        {torrent.title}
-                      </h3>
-                      {torrent.source && (
-                        <span className={`flex items-center gap-1 font-black px-2 py-0.5 text-[9px] uppercase tracking-widest rounded border flex-shrink-0 ${
-                          torrent.source === 'NekoBT' ? 'text-pink-400 bg-pink-500/10 border-pink-500/20' 
-                          : torrent.source === 'TokyoToshokan' ? 'text-orange-400 bg-orange-500/10 border-orange-500/20'
-                          : torrent.source === 'PirateBay' ? 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20'
-                          : 'text-blue-400 bg-blue-500/10 border-blue-500/20'
-                        }`}>
-                          <Database className="w-2.5 h-2.5" /> {torrent.source}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Linha do Meio: Bandeiras */}
-                    <div className="flex flex-wrap gap-2">
-                      {torrent.audio && torrent.audio.length > 0 && (
-                        <div className="flex items-center gap-1.5 bg-slate-900/60 px-2 py-1 rounded-md border border-white/5" title="Idiomas de Áudio">
-                          <Mic className="w-2.5 h-2.5 text-slate-500 mr-1" />
-                          {torrent.audio.map(l => (
-                            <span key={`audio-${l}`} title={LANG_MAP[l.toLowerCase()]?.name || l} className="flex items-center drop-shadow-md">
-                              {LANG_MAP[l.toLowerCase()]?.flag || <Flag className="w-2.5 h-2.5 text-slate-500" />}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      
-                      {torrent.subs && torrent.subs.length > 0 && (
-                        <div className="flex items-center gap-1.5 bg-slate-900/60 px-2 py-1 rounded-md border border-white/5" title="Idiomas de Legenda">
-                          <Subtitles className="w-2.5 h-2.5 text-slate-500 mr-1" />
-                          {torrent.subs.map(l => (
-                            <span key={`sub-${l}`} title={LANG_MAP[l.toLowerCase()]?.name || l} className="flex items-center drop-shadow-md">
-                              {LANG_MAP[l.toLowerCase()]?.flag || <Flag className="w-2.5 h-2.5 text-slate-500" />}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Linha Inferior: Metadados (Peers, Data, Uploader) */}
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-semibold mt-1 border-t border-white/5 pt-2">
-                      <span className="text-green-400 flex items-center gap-1" title="Seeders (Uploaders)">
-                        <ArrowUp className="w-3 h-3" /> {torrent.seeders}
-                      </span>
-                      <span className="text-red-400 flex items-center gap-1" title="Leechers (Downloaders)">
-                        <ArrowDown className="w-3 h-3" /> {torrent.leechers}
-                      </span>
-                      <span className="text-slate-400 flex items-center gap-1">
-                        <HardDrive className="w-3 h-3" /> {torrent.size}
-                      </span>
-                      
-                      {torrent.uploader && (
-                        <span className="text-slate-400 flex items-center gap-1 ml-auto">
-                          <User className="w-3 h-3 text-slate-500" /> {torrent.uploader}
-                        </span>
-                      )}
-                      
-                      {torrent.date && (
-                        <span className="text-slate-500 flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-slate-600" /> 
-                          {new Date(torrent.date).toLocaleDateString('pt-BR')}
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                    {src} ({count})
+                  </button>
                 ))}
               </div>
             )}
-            
-            {loading && (
-              <div className="flex flex-col justify-center items-center py-20 gap-4">
-                <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                <p className="text-slate-500 text-sm font-semibold uppercase tracking-widest animate-pulse">
-                  Buscando no Nyaa.si...
-                </p>
+          </div>
+
+          {/* Lista de Resultados */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-2 custom-scrollbar">
+            {error && (
+              <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-xs text-red-300 text-center">
+                {error}
               </div>
             )}
-          </div>
-          
-          <div className="p-3 bg-slate-900 border-t border-slate-800 text-center">
-            <p className="text-[10px] text-slate-500">
-              A reprodução usa o serviço gratuito do Webtor.io. Torrents com poucos seeders (<span className="text-green-400 font-bold">↑</span>) podem demorar para carregar.
-            </p>
+
+            {loading && (
+              <div className="space-y-2.5">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-20 rounded-2xl bg-slate-900/60 border border-white/5 animate-pulse"
+                  />
+                ))}
+              </div>
+            )}
+
+            {!loading && !error && filteredResults.length === 0 && submittedQuery && (
+              <div className="py-12 text-center text-xs text-slate-400">
+                Nenhum torrent encontrado para <strong className="text-white">&ldquo;{submittedQuery}&rdquo;</strong>.
+                Tente buscar pelo título em Inglês ou Romaji.
+              </div>
+            )}
+
+            {!loading &&
+              filteredResults.map((torrent, idx) => (
+                <button
+                  key={`${torrent.magnet}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    const clean = sanitizeMagnetUri(torrent.magnet);
+                    if (clean) {
+                      onSelectMagnet(clean);
+                      onClose();
+                    }
+                  }}
+                  className="w-full text-left p-3.5 rounded-2xl bg-slate-900/50 hover:bg-slate-900 border border-white/5 hover:border-blue-500/40 transition-all group flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <h3 className="text-xs sm:text-sm font-semibold text-slate-100 group-hover:text-blue-400 line-clamp-2 leading-snug transition-colors">
+                      {torrent.title}
+                    </h3>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+                      <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
+                        <ArrowUp className="w-3 h-3" />
+                        {torrent.seeders}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-rose-400 font-semibold">
+                        <ArrowDown className="w-3 h-3" />
+                        {torrent.leechers}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <HardDrive className="w-3 h-3 text-slate-500" />
+                        {torrent.size}
+                      </span>
+                      {torrent.source && (
+                        <span className="px-1.5 py-0.5 rounded bg-white/5 text-[10px] font-semibold text-slate-300">
+                          {torrent.source}
+                        </span>
+                      )}
+                      {torrent.subs?.slice(0, 2).map((lang) => (
+                        <span
+                          key={`sub-${lang}`}
+                          className="px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/20 text-[10px] font-semibold text-blue-300"
+                        >
+                          {lang}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="w-9 h-9 rounded-xl bg-white/5 group-hover:bg-blue-600 text-slate-400 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                    <Play className="w-4 h-4 fill-current" />
+                  </div>
+                </button>
+              ))}
           </div>
         </motion.div>
       </motion.div>

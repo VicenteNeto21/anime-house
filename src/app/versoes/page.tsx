@@ -20,9 +20,26 @@ interface VersionEntry {
 
 const VERSIONS: VersionEntry[] = [
   {
-    version: 'v5.0',
+    version: 'v6.0',
     tag: 'Atual',
     isCurrent: true,
+    title: 'Site Mais Rápido, Novo Visual de Natal e Mais Conteúdo',
+    date: 'Dezembro 2026',
+    icon: Rocket,
+    summary:
+      'Melhorias gerais de velocidade, navegação pelo teclado, novas seções na página dos animes e visual especial de fim de ano.',
+    changes: [
+      'Páginas carregando muito mais rápido, com abertura imediata do guia de episódios e menos espera na tela.',
+      'Nova seção "Árvore da Franquia" e clipes de animação em destaque na página de cada anime.',
+      'Widget "Frase do Dia" na página inicial com citações traduzidas e cartões bonitos ao compartilhar links no WhatsApp ou Discord.',
+      'Busca rápida pelo teclado (Ctrl+K) renovada, carrosséis mais suaves no celular e busca inteligente na sua lista do Perfil.',
+      'Novo botão de atualização rápida (+1 episódio e nota) no Perfil e página de Configurações totalmente repaginada.',
+      'Edição Especial de Natal ativa durante o mês de dezembro (até dia 25), com opção de ligar ou desligar nas Configurações.',
+    ],
+  },
+  {
+    version: 'v5.0',
+    tag: 'Descoberta',
     title: 'Busca por Cena, Episódios em Português e Visual Renovado',
     date: 'Dezembro 2026',
     icon: Sparkles,

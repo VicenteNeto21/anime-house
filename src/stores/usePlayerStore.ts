@@ -12,6 +12,11 @@ export type ServerPreference =
   | 'vidlink'
   | '1337embed'
   | 'megaplay'
+  | 'vidfast'
+  | 'vidsrc'
+  | 'embedsu'
+  | 'smashystream'
+  | '2embed'
   | 'streambetter'
   | 'webtor';
 

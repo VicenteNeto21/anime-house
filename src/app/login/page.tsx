@@ -34,6 +34,7 @@ function LoginContent() {
   const { status } = useSession();
 
   const [loadingProvider, setLoadingProvider] = useState<'google' | 'anilist' | null>(null);
+  const isGoogleDisabledInProd = process.env.NODE_ENV === 'production';
 
   const errorCode = searchParams.get('error');
   const callbackUrl = searchParams.get('callbackUrl') || '/perfil';
@@ -132,9 +133,13 @@ function LoginContent() {
           <div className="space-y-3.5">
             <button
               type="button"
-              disabled={loadingProvider !== null}
-              onClick={() => handleSignIn('google')}
-              className="w-full flex items-center justify-between px-6 py-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-950 font-bold text-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              disabled={loadingProvider !== null || isGoogleDisabledInProd}
+              onClick={() => !isGoogleDisabledInProd && handleSignIn('google')}
+              className={`w-full flex items-center justify-between px-6 py-4 rounded-2xl font-bold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                isGoogleDisabledInProd
+                  ? 'bg-slate-800/70 border border-white/10 text-slate-400 cursor-not-allowed'
+                  : 'bg-white hover:bg-slate-100 text-slate-950 cursor-pointer disabled:opacity-60 disabled:cursor-wait'
+              }`}
             >
               <span className="flex items-center gap-3.5">
                 <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -159,7 +164,11 @@ function LoginContent() {
                   {loadingProvider === 'google' ? 'Conectando ao Google...' : 'Continuar com Google'}
                 </span>
               </span>
-              {loadingProvider === 'google' ? (
+              {isGoogleDisabledInProd ? (
+                <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-black uppercase tracking-wider text-slate-300">
+                  Em breve
+                </span>
+              ) : loadingProvider === 'google' ? (
                 <Loader2 className="w-4 h-4 animate-spin text-slate-700" />
               ) : (
                 <ArrowRight className="w-4 h-4 text-slate-500" />

@@ -44,7 +44,7 @@ export interface AnimeMappingResult {
   databases: ExternalDatabaseLink[];
 }
 
-let cache: FribbAnimeItem[] | null = null;
+let cacheByAnilistId: Map<number, FribbAnimeItem> | null = null;
 let lastFetchTime = 0;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 horas
 
@@ -53,7 +53,7 @@ export async function getAnimeMapping(anilistId: number | string): Promise<Anime
   if (!numId || isNaN(numId)) return null;
 
   const now = Date.now();
-  if (!cache || now - lastFetchTime > CACHE_TTL_MS) {
+  if (!cacheByAnilistId || now - lastFetchTime > CACHE_TTL_MS) {
     try {
       const res = await fetch(
         'https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-mini.json',
@@ -64,7 +64,14 @@ export async function getAnimeMapping(anilistId: number | string): Promise<Anime
         }
       );
       if (res.ok) {
-        cache = (await res.json()) as FribbAnimeItem[];
+        const items = (await res.json()) as FribbAnimeItem[];
+        const index = new Map<number, FribbAnimeItem>();
+        for (const entry of items) {
+          if (typeof entry.anilist_id === 'number') {
+            index.set(entry.anilist_id, entry);
+          }
+        }
+        cacheByAnilistId = index;
         lastFetchTime = now;
       }
     } catch (err) {
@@ -72,8 +79,8 @@ export async function getAnimeMapping(anilistId: number | string): Promise<Anime
     }
   }
 
-  if (cache && Array.isArray(cache)) {
-    const item = cache.find((x) => x.anilist_id === numId);
+  if (cacheByAnilistId) {
+    const item = cacheByAnilistId.get(numId);
     if (item) {
       let tmdbId: number | null = null;
       if (typeof item.themoviedb_id === 'object' && item.themoviedb_id !== null) {

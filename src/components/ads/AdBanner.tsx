@@ -91,12 +91,15 @@ function AdBannerInner({
     return null;
   }
 
+  const reservedMinHeight =
+    format === 'rectangle' ? 'min-h-[250px]' : format === 'vertical' ? 'min-h-[600px]' : 'min-h-[100px]';
+
   return (
     <aside
       ref={containerRef}
       aria-label="Publicidade"
-      className={`w-full overflow-hidden transition-all duration-300 ${
-        status === 'filled' ? 'my-6 opacity-100' : 'my-2 opacity-0 max-h-0'
+      className={`w-full overflow-hidden transition-opacity duration-300 my-6 ${reservedMinHeight} ${
+        status === 'filled' ? 'opacity-100' : 'opacity-70 bg-slate-900/20 rounded-xl'
       } ${className}`}
     >
       {status === 'filled' && (

@@ -2,182 +2,148 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Fuse from 'fuse.js';
-import Link from 'next/link';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AniListAPI } from '@/lib/api';
 import { ButtonLink } from '@/components/ui/Button';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import Pagination from '@/components/ui/Pagination';
-import ActivityHeatmap, { type ActivityHistoryItem } from '@/components/profile/ActivityHeatmap';
-import ProfileAchievements from '@/components/profile/ProfileAchievements';
-import { ProfileBarChart } from '@/components/profile/ProfileCharts';
+import ProfileHeader from '@/components/profile/ProfileHeader';
+import ProfileLibrary from '@/components/profile/ProfileLibrary';
+import ProfileStats from '@/components/profile/ProfileStats';
+import ProfileFavorites from '@/components/profile/ProfileFavorites';
 import {
-  Tv,
-  Film,
-  Star,
-  Clock,
-  LogOut,
-  Settings,
-  Plus,
-  Minus,
-  BarChart3,
-  BookMarked,
-  UserX,
-  Heart,
-  Search,
-  X,
-  Download,
-  ExternalLink,
-} from 'lucide-react';
+  LIST_TABS,
+  type MediaListGroup,
+  type ProfileUser,
+} from '@/components/profile/types';
+import { BarChart3, BookMarked, UserX } from 'lucide-react';
 
-interface GenreStat {
-  genre: string;
-  count: number;
+interface ProfileQueryData {
+  user: ProfileUser;
+  animeList: MediaListGroup[];
 }
 
-interface StudioStat {
-  studio?: { name?: string };
-  count: number;
-}
+const USER_GQL = `
+  query {
+    Viewer {
+      id
+      name
+      avatar { large }
+      bannerImage
+      statistics {
+        anime {
+          count
+          minutesWatched
+          episodesWatched
+          meanScore
+          genres(sort: COUNT_DESC, limit: 8) {
+            genre
+            count
+          }
+          studios(sort: COUNT_DESC, limit: 6) {
+            studio { name }
+            count
+          }
+          scores {
+            score
+            count
+          }
+        }
+      }
+      favourites {
+        anime(perPage: 12) {
+          nodes {
+            id
+            title { romaji english }
+            coverImage { large }
+          }
+        }
+        characters {
+          nodes {
+            id
+            name { full }
+            image { large }
+          }
+        }
+      }
+      stats {
+        activityHistory {
+          date
+          amount
+          level
+        }
+      }
+    }
+  }
+`;
 
-interface ScoreStat {
-  score: number;
-  count: number;
-}
-
-interface FavoriteChar {
-  id: number;
-  name: { full: string };
-  image: { large: string };
-}
-
-interface FavoriteAnime {
-  id: number;
-  title: { romaji?: string; english?: string };
-  coverImage: { large: string };
-}
-
-interface ProfileUser {
-  id?: number;
-  name: string;
-  avatar: { large: string };
-  bannerImage?: string | null;
-  isGoogleOnly?: boolean;
-  statistics?: {
-    anime?: {
-      count?: number;
-      minutesWatched?: number;
-      episodesWatched?: number;
-      meanScore?: number;
-      genres?: GenreStat[];
-      studios?: StudioStat[];
-      scores?: ScoreStat[];
-    };
-  };
-  favourites?: {
-    anime?: {
-      nodes?: FavoriteAnime[];
-    };
-    characters?: {
-      nodes?: FavoriteChar[];
-    };
-  };
-  stats?: {
-    activityHistory?: ActivityHistoryItem[];
-  };
-}
-
-interface MediaListEntry {
-  id: number;
-  progress: number;
-  score?: number;
-  media: {
-    id: number;
-    title: { romaji?: string; english?: string };
-    coverImage: { large: string };
-    episodes?: number | null;
-    format?: string;
-    averageScore?: number | null;
-    status?: string;
-  };
-}
-
-interface MediaListGroup {
-  name: string;
-  status: string;
-  entries: MediaListEntry[];
-}
-
-const GENRE_MAP: Record<string, { label: string; color: string }> = {
-  Action: { label: 'Ação', color: 'bg-rose-500' },
-  Adventure: { label: 'Aventura', color: 'bg-amber-500' },
-  Comedy: { label: 'Comédia', color: 'bg-yellow-400' },
-  Drama: { label: 'Drama', color: 'bg-purple-500' },
-  Ecchi: { label: 'Ecchi', color: 'bg-pink-400' },
-  Fantasy: { label: 'Fantasia', color: 'bg-indigo-500' },
-  Horror: { label: 'Terror', color: 'bg-slate-600' },
-  'Mahou Shoujo': { label: 'Garota Mágica', color: 'bg-pink-300' },
-  Mecha: { label: 'Mecha', color: 'bg-cyan-500' },
-  Music: { label: 'Música', color: 'bg-emerald-400' },
-  Mystery: { label: 'Mistério', color: 'bg-violet-500' },
-  Psychological: { label: 'Psicológico', color: 'bg-zinc-500' },
-  Romance: { label: 'Romance', color: 'bg-rose-400' },
-  'Sci-Fi': { label: 'Ficção Científica', color: 'bg-blue-400' },
-  'Slice of Life': { label: 'Cotidiano', color: 'bg-teal-400' },
-  Sports: { label: 'Esportes', color: 'bg-orange-500' },
-  Supernatural: { label: 'Sobrenatural', color: 'bg-indigo-400' },
-  Thriller: { label: 'Suspense', color: 'bg-red-500' },
-};
-
-const LIST_TABS = [
-  { id: 'CURRENT', label: 'Assistindo' },
-  { id: 'PLANNING', label: 'Na Fila' },
-  { id: 'COMPLETED', label: 'Completos' },
-  { id: 'PAUSED', label: 'Pausados' },
-  { id: 'DROPPED', label: 'Desisti' },
-  { id: 'REPEATING', label: 'Reassistindo' },
-];
+const LIST_GQL = `
+  query ($userId: Int) {
+    MediaListCollection(userId: $userId, type: ANIME, sort: UPDATED_TIME_DESC) {
+      lists {
+        name
+        status
+        entries {
+          id
+          progress
+          score
+          media {
+            id
+            title { romaji english }
+            coverImage { large }
+            episodes
+            format
+            averageScore
+            status
+          }
+        }
+      }
+    }
+  }
+`;
 
 export default function ProfilePage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { data: session, status } = useSession();
 
-  const [user, setUser] = useState<ProfileUser | null>(null);
-  const [animeList, setAnimeList] = useState<MediaListGroup[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [section, setSection] = useState<'library' | 'stats'>('library');
   const [activeTab, setActiveTab] = useState('CURRENT');
+  const [section, setSection] = useState<'library' | 'stats'>('library');
   const [libraryQuery, setLibraryQuery] = useState('');
-  const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-
-  const itemsPerPage = 12;
+  const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const itemsPerPage = 18;
 
   const getSessionToken = useCallback(() => {
-    const provider = (session as { provider?: string } | null)?.provider;
-    const sessionToken =
-      provider === 'anilist'
-        ? (session as { accessToken?: string } | null)?.accessToken
-        : null;
-    return (
-      sessionToken ||
-      (typeof window !== 'undefined' ? localStorage.getItem('anilist_token') : null)
-    );
+    const nextAuthToken = (session as { accessToken?: string } | null)?.accessToken;
+    const localToken = typeof window !== 'undefined' ? localStorage.getItem('anilist_token') : null;
+    return nextAuthToken || localToken;
   }, [session]);
 
-  const fetchProfileData = useCallback(async () => {
-    const token = getSessionToken();
+  const token = getSessionToken();
 
-    if (!token && status === 'unauthenticated') {
+  useEffect(() => {
+    if (status === 'unauthenticated' && !token) {
       router.push('/login');
-      return;
     }
+  }, [status, token, router]);
 
-    if (!token && session?.user) {
-      setUser({
+  const sessionProvider = (session as { provider?: string } | null)?.provider;
+
+  const queryKey = useMemo(
+    () => [
+      'anilist-profile',
+      token || (session?.user?.name ? `session:${session.user.name}` : 'guest'),
+    ],
+    [token, session?.user?.name]
+  );
+
+  const buildGoogleFallback = useCallback((): ProfileQueryData | null => {
+    if (!session?.user) return null;
+    return {
+      user: {
         name: session.user.name || 'Visitante',
         avatar: {
           large:
@@ -189,236 +155,208 @@ export default function ProfilePage() {
         statistics: {
           anime: { count: 0, episodesWatched: 0, meanScore: 0, minutesWatched: 0 },
         },
-      });
-      setLoading(false);
-      return;
-    }
+      },
+      animeList: [],
+    };
+  }, [session?.user]);
 
-    if (!token) return;
-
-    setLoading(true);
-
-    const userGql = `
-      query {
-        Viewer {
-          id
-          name
-          avatar { large }
-          bannerImage
-          statistics {
-            anime {
-              count
-              minutesWatched
-              episodesWatched
-              meanScore
-              genres(sort: COUNT_DESC, limit: 8) {
-                genre
-                count
-              }
-              studios(sort: COUNT_DESC, limit: 6) {
-                studio { name }
-                count
-              }
-              scores {
-                score
-                count
-              }
-            }
-          }
-          favourites {
-            anime(perPage: 12) {
-              nodes {
-                id
-                title { romaji english }
-                coverImage { large }
-              }
-            }
-            characters {
-              nodes {
-                id
-                name { full }
-                image { large }
-              }
-            }
-          }
-          stats {
-            activityHistory {
-              date
-              amount
-              level
-            }
-          }
-        }
+  const { data: profileData, isLoading, isFetching } = useQuery<ProfileQueryData | null>({
+    queryKey,
+    enabled: status !== 'loading' && (Boolean(token) || Boolean(session?.user)),
+    staleTime: 2 * 60 * 1000,
+    queryFn: async () => {
+      // Se estiver logado apenas com Google (sem token AniList), usa perfil da sessão
+      if ((!token || sessionProvider === 'google') && session?.user) {
+        return buildGoogleFallback();
       }
-    `;
 
-    try {
-      const userData = await AniListAPI.query(userGql, {}, token);
-      if (userData?.Viewer) {
-        setUser(userData.Viewer as ProfileUser);
+      if (!token) return null;
 
-        const listGql = `
-          query ($userId: Int) {
-            MediaListCollection(userId: $userId, type: ANIME, sort: UPDATED_TIME_DESC) {
-              lists {
-                name
-                status
-                entries {
-                  id
-                  progress
-                  score
-                  media {
-                    id
-                    title { romaji english }
-                    coverImage { large }
-                    episodes
-                    format
-                    averageScore
-                    status
-                  }
-                }
-              }
-            }
-          }
-        `;
-
-        const listData = await AniListAPI.query(
-          listGql,
-          { userId: userData.Viewer.id },
-          token,
-          true
-        );
-        if (listData?.MediaListCollection?.lists) {
-          setAnimeList(listData.MediaListCollection.lists as MediaListGroup[]);
-        }
-      } else {
+      const userData = await AniListAPI.query(USER_GQL, {}, token);
+      if (!userData?.Viewer) {
         localStorage.removeItem('anilist_token');
         localStorage.removeItem('anilist_user');
+        if (session?.user) {
+          return buildGoogleFallback();
+        }
         router.push('/login');
+        return null;
       }
-    } catch (err) {
-      console.error('Erro ao carregar perfil:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [getSessionToken, status, session, router]);
 
-  useEffect(() => {
-    if (status !== 'loading') {
-      queueMicrotask(() => {
-        fetchProfileData();
+      const listData = await AniListAPI.query(
+        LIST_GQL,
+        { userId: userData.Viewer.id },
+        token,
+        true
+      );
+
+      return {
+        user: userData.Viewer as ProfileUser,
+        animeList: (listData?.MediaListCollection?.lists as MediaListGroup[]) || [],
+      };
+    },
+  });
+
+  // Mutação otimista para +1 / -1 episódio
+  const progressMutation = useMutation({
+    mutationFn: async (vars: {
+      mediaId: number;
+      newProgress: number;
+      entryId?: number;
+    }) => {
+      if (!token) throw new Error('Token ausente');
+      return AniListAPI.saveMediaListEntry(
+        vars.mediaId,
+        activeTab,
+        vars.newProgress,
+        token,
+        undefined,
+        vars.entryId
+      );
+    },
+    onMutate: async (vars) => {
+      setUpdatingId(vars.mediaId);
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<ProfileQueryData | null>(queryKey);
+
+      queryClient.setQueryData<ProfileQueryData | null>(queryKey, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          animeList: old.animeList.map((group) => ({
+            ...group,
+            entries: group.entries.map((entry) =>
+              entry.media.id === vars.mediaId
+                ? { ...entry, progress: vars.newProgress }
+                : entry
+            ),
+          })),
+        };
       });
-    }
-  }, [status, fetchProfileData]);
 
-  const handleUpdateProgress = async (
+      return { previous };
+    },
+    onSuccess: (data, vars) => {
+      const savedProgress = data?.SaveMediaListEntry?.progress ?? vars.newProgress;
+      toast.success(`Progresso atualizado para Ep ${savedProgress}!`);
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(queryKey, context.previous);
+      }
+      toast.error('Erro ao atualizar episódio na AniList.');
+    },
+    onSettled: () => {
+      setUpdatingId(null);
+    },
+  });
+
+  // Mutação otimista para nota
+  const scoreMutation = useMutation({
+    mutationFn: async (vars: {
+      mediaId: number;
+      progress: number;
+      score: number;
+      entryId?: number;
+    }) => {
+      if (!token) throw new Error('Token ausente');
+      return AniListAPI.saveMediaListEntry(
+        vars.mediaId,
+        activeTab,
+        vars.progress,
+        token,
+        vars.score,
+        vars.entryId
+      );
+    },
+    onMutate: async (vars) => {
+      setUpdatingId(vars.mediaId);
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<ProfileQueryData | null>(queryKey);
+
+      queryClient.setQueryData<ProfileQueryData | null>(queryKey, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          animeList: old.animeList.map((group) => ({
+            ...group,
+            entries: group.entries.map((entry) =>
+              entry.media.id === vars.mediaId ? { ...entry, score: vars.score } : entry
+            ),
+          })),
+        };
+      });
+
+      return { previous };
+    },
+    onSuccess: (_data, vars) => {
+      toast.success(vars.score > 0 ? `Nota ${vars.score} salva!` : 'Nota removida!');
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(queryKey, context.previous);
+      }
+      toast.error('Erro ao salvar nota na AniList.');
+    },
+    onSettled: () => {
+      setUpdatingId(null);
+    },
+  });
+
+  const handleUpdateProgress = (
     mediaId: number,
     currentProgress: number,
     delta: number,
     entryId?: number
   ) => {
-    const token = getSessionToken();
     const newProgress = currentProgress + delta;
     if (!token || updatingId || newProgress < 0) return;
-
-    setUpdatingId(mediaId);
-    try {
-      const data = await AniListAPI.saveMediaListEntry(
-        mediaId,
-        activeTab,
-        newProgress,
-        token,
-        undefined,
-        entryId
-      );
-      if (data?.SaveMediaListEntry) {
-        setAnimeList((prev) =>
-          prev.map((group) => ({
-            ...group,
-            entries: group.entries.map((entry) =>
-              entry.media.id === mediaId
-                ? { ...entry, progress: data.SaveMediaListEntry.progress }
-                : entry
-            ),
-          }))
-        );
-        toast.success(`Progresso atualizado para Ep ${data.SaveMediaListEntry.progress}!`);
-      }
-    } catch (err) {
-      console.error('Erro ao atualizar progresso:', err);
-      toast.error('Erro ao atualizar episódio na AniList.');
-    } finally {
-      setUpdatingId(null);
-    }
+    progressMutation.mutate({ mediaId, newProgress, entryId });
   };
 
-  const handleUpdateScore = async (
+  const handleUpdateScore = (
     mediaId: number,
-    currentProgress: number,
-    newScore: number,
+    progress: number,
+    score: number,
     entryId?: number
   ) => {
-    const token = getSessionToken();
     if (!token || updatingId) return;
-
-    setUpdatingId(mediaId);
-    try {
-      const data = await AniListAPI.saveMediaListEntry(
-        mediaId,
-        activeTab,
-        currentProgress,
-        token,
-        newScore,
-        entryId
-      );
-      if (data?.SaveMediaListEntry) {
-        setAnimeList((prev) =>
-          prev.map((group) => ({
-            ...group,
-            entries: group.entries.map((entry) =>
-              entry.media.id === mediaId
-                ? { ...entry, score: newScore }
-                : entry
-            ),
-          }))
-        );
-        toast.success(newScore > 0 ? `Nota ${newScore} salva na AniList!` : 'Nota removida!');
-      }
-    } catch (err) {
-      console.error('Erro ao atualizar nota:', err);
-      toast.error('Erro ao salvar nota na AniList.');
-    } finally {
-      setUpdatingId(null);
-    }
+    scoreMutation.mutate({ mediaId, progress, score, entryId });
   };
 
+  const animeList = useMemo(() => profileData?.animeList ?? [], [profileData?.animeList]);
+  const user = profileData?.user ?? null;
+
   const handleExportList = (format: 'json' | 'csv') => {
-    const rows = animeList.flatMap((group) =>
+    const allEntries = animeList.flatMap((group) =>
       group.entries.map((entry) => ({
-        status: group.status,
+        status: group.name,
         id: entry.media.id,
         title: entry.media.title.english || entry.media.title.romaji || 'Anime',
         progress: entry.progress,
         episodes: entry.media.episodes || '',
         score: entry.score || 0,
+        format: entry.media.format || '',
       }))
     );
 
-    let content = '';
-    let mime = 'application/json;charset=utf-8;';
+    if (allEntries.length === 0) {
+      toast.error('Sua lista está vazia para exportar.');
+      return;
+    }
 
+    let content = '';
+    let mime = 'application/json';
     if (format === 'json') {
-      content = JSON.stringify(rows, null, 2);
+      content = JSON.stringify(allEntries, null, 2);
     } else {
       mime = 'text/csv;charset=utf-8;';
-      const header = 'Status,ID,Titulo,Progresso,Episodios,Nota\n';
-      const body = rows
-        .map(
-          (r) =>
-            `"${r.status}",${r.id},"${String(r.title).replace(/"/g, '""')}",${r.progress},${r.episodes},${r.score}`
-        )
-        .join('\n');
-      content = header + body;
+      const header = 'Status,ID,Titulo,Progresso,Episodios,Nota,Formato';
+      const rows = allEntries.map(
+        (r) =>
+          `"${r.status}",${r.id},"${r.title.replace(/"/g, '""')}",${r.progress},${r.episodes},${r.score},"${r.format}"`
+      );
+      content = [header, ...rows].join('\n');
     }
 
     const blob = new Blob([content], { type: mime });
@@ -454,7 +392,7 @@ export default function ProfilePage() {
     [rawTabEntries]
   );
 
-  if (loading) {
+  if (status === 'loading' || isLoading || (isFetching && !user)) {
     return (
       <main className="min-h-screen bg-slate-950 pt-24 pb-20">
         <div className="container mx-auto px-4 lg:px-8 max-w-6xl space-y-6 animate-pulse">
@@ -466,7 +404,10 @@ export default function ProfilePage() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="aspect-[2/3] rounded-2xl bg-slate-900/70 border border-white/5" />
+              <div
+                key={i}
+                className="aspect-[2/3] rounded-2xl bg-slate-900/70 border border-white/5"
+              />
             ))}
           </div>
         </div>
@@ -483,10 +424,10 @@ export default function ProfilePage() {
         <h1 className="text-xl font-black text-white uppercase tracking-tight mb-2">
           Sessão expirada
         </h1>
-        <p className="text-sm text-slate-400 max-w-xs mb-6">
-          Não foi possível carregar os dados da sua conta. Faça login novamente para continuar.
+        <p className="text-sm text-slate-400 mb-6 max-w-sm">
+          Conecte sua conta novamente para acessar sua biblioteca e estatísticas.
         </p>
-        <ButtonLink href="/login" variant="primary" size="lg">
+        <ButtonLink href="/login" variant="primary" size="md">
           Fazer Login
         </ButtonLink>
       </main>
@@ -503,119 +444,26 @@ export default function ProfilePage() {
     currentPage * itemsPerPage
   );
 
-  const stats = user.statistics?.anime;
-  const totalDays = ((stats?.minutesWatched || 0) / 1440).toFixed(1);
-
   return (
     <main className="min-h-screen bg-slate-950 pb-20">
-      {/* Banner sutil */}
-      <div className="relative h-48 sm:h-60 w-full overflow-hidden">
-        {user.bannerImage ? (
-          <Image
-            src={user.bannerImage}
-            alt="Banner do perfil"
-            fill
-            priority
-            className="object-cover opacity-35"
-          />
-        ) : (
-          <div className="w-full h-full bg-gradient-to-br from-blue-950/60 via-slate-900 to-slate-950" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-transparent" />
-      </div>
+      <ProfileHeader user={user} onLogout={handleLogout} />
 
-      <div className="container mx-auto px-4 lg:px-8 max-w-6xl -mt-20 relative z-10 space-y-8">
-        {/* Card de Boas-vindas / Cabeçalho */}
-        <section className="bg-slate-900/80 backdrop-blur-xl border border-white/10 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="flex items-center gap-5">
-            <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-white/15 bg-slate-800 shrink-0">
-              <Image
-                src={user.avatar.large}
-                alt={user.name}
-                fill
-                sizes="96px"
-                className="object-cover"
-              />
-            </div>
-
-            <div>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-blue-600/15 border border-blue-500/20 text-[10px] font-bold uppercase tracking-widest text-blue-400 mb-2">
-                {user.isGoogleOnly ? 'Conta Google' : 'AniList Sincronizado'}
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                Olá, {user.name}
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                {user.isGoogleOnly
-                  ? 'Conecte sua conta AniList para sincronizar sua biblioteca automaticamente.'
-                  : 'Bem-vindo de volta ao seu espaço no Anime House.'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-center">
-            {!user.isGoogleOnly && (
-              <a
-                href={`https://anilist.co/user/${encodeURIComponent(user.name)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold uppercase tracking-wider text-slate-200 transition-colors"
-              >
-                <span>AniList</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            )}
-            <ButtonLink href="/configuracoes" variant="secondary" size="sm">
-              <Settings className="w-3.5 h-3.5" />
-              <span>Configurações</span>
-            </ButtonLink>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-[11px] font-bold uppercase tracking-wider text-red-400 transition-colors cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Sair</span>
-            </button>
-          </div>
-        </section>
-
-        {/* 4 Métricas Principais */}
-        <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { label: 'Animes na Lista', value: stats?.count || 0, icon: Tv, color: 'text-blue-400' },
-            { label: 'Episódios Vistos', value: stats?.episodesWatched || 0, icon: Film, color: 'text-emerald-400' },
-            { label: 'Nota Média', value: `${stats?.meanScore || 0}%`, icon: Star, color: 'text-amber-400' },
-            { label: 'Tempo Assistido', value: `${totalDays} dias`, icon: Clock, color: 'text-rose-400' },
-          ].map((item) => {
-            const IconComp = item.icon;
-            return (
-              <div
-                key={item.label}
-                className="bg-slate-900/50 border border-white/5 rounded-2xl p-5 flex items-center gap-4"
-              >
-                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center shrink-0">
-                  <IconComp className={`w-4 h-4 ${item.color}`} />
-                </div>
-                <div>
-                  <p className="text-xl font-black text-white leading-none">{item.value}</p>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-1.5">
-                    {item.label}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </section>
-
-        {/* Seletor Principal: Biblioteca vs Estatísticas */}
+      <div className="container mx-auto px-4 lg:px-8 max-w-6xl mt-8 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <SegmentedControl
             value={section}
             onChange={setSection}
             options={[
-              { value: 'library', label: 'Minha Biblioteca', icon: <BookMarked className="w-3.5 h-3.5" /> },
-              { value: 'stats', label: 'Estatísticas & DNA', icon: <BarChart3 className="w-3.5 h-3.5" /> },
+              {
+                value: 'library',
+                label: 'Minha Biblioteca',
+                icon: <BookMarked className="w-3.5 h-3.5" />,
+              },
+              {
+                value: 'stats',
+                label: 'Estatísticas & DNA',
+                icon: <BarChart3 className="w-3.5 h-3.5" />,
+              },
             ]}
           />
 
@@ -646,339 +494,31 @@ export default function ProfilePage() {
           )}
         </div>
 
-        {/* Conteúdo da Aba: Biblioteca */}
         {section === 'library' && (
-          <section className="space-y-5">
-            {!user.isGoogleOnly && (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 w-full sm:w-80 bg-slate-900 border border-white/10 focus-within:border-blue-500 rounded-xl px-3.5 transition-colors">
-                  <Search className="w-4 h-4 text-slate-400 shrink-0" />
-                  <input
-                    type="text"
-                    value={libraryQuery}
-                    onChange={(e) => {
-                      setLibraryQuery(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                    placeholder="Buscar na minha lista..."
-                    className="w-full bg-transparent border-none py-2.5 text-xs font-medium text-white focus:outline-none placeholder:text-slate-500"
-                    aria-label="Buscar na minha biblioteca"
-                  />
-                  {libraryQuery && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLibraryQuery('');
-                        setCurrentPage(1);
-                      }}
-                      className="p-1 text-slate-400 hover:text-white cursor-pointer"
-                      aria-label="Limpar busca da biblioteca"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                {animeList.length > 0 && (
-                  <div className="flex items-center gap-2 self-end sm:self-auto">
-                    <button
-                      type="button"
-                      onClick={() => handleExportList('csv')}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-[11px] font-bold text-slate-300 hover:text-white transition-colors cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Exportar CSV</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleExportList('json')}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-[11px] font-bold text-slate-300 hover:text-white transition-colors cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>JSON</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {user.isGoogleOnly ? (
-              <div className="bg-slate-900/40 border border-white/10 rounded-3xl p-10 text-center">
-                <p className="text-sm text-slate-300 font-medium mb-4">
-                  Sua conta atual está conectada apenas com o Google. Para gerenciar sua lista de episódios sincronizada, conecte também sua conta AniList.
-                </p>
-                <ButtonLink href="/lista" variant="primary" size="md">
-                  Explorar Catálogo de Animes
-                </ButtonLink>
-              </div>
-            ) : currentList.length > 0 ? (
-              <>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                  {currentList.map((entry) => {
-                    const title = entry.media.title.english || entry.media.title.romaji || 'Anime';
-                    const totalEps = entry.media.episodes || '?';
-                    return (
-                      <div
-                        key={entry.id}
-                        className="bg-slate-900/50 border border-white/5 hover:border-white/15 rounded-2xl overflow-hidden flex flex-col transition-colors group"
-                      >
-                        <Link href={`/anime/${entry.media.id}`} className="relative aspect-[2/3] block overflow-hidden">
-                          <Image
-                            src={entry.media.coverImage.large}
-                            alt={title}
-                            fill
-                            sizes="(max-width: 640px) 50vw, 180px"
-                            className="object-cover group-hover:scale-105 transition-transform duration-500"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-80" />
-                          <span className="absolute bottom-2 left-2.5 right-2.5 text-xs font-bold text-white line-clamp-2 leading-snug">
-                            {title}
-                          </span>
-                        </Link>
-
-                        <div className="p-2.5 space-y-2 bg-slate-900/80 border-t border-white/5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-bold text-slate-300 tabular-nums">
-                              Ep {entry.progress} / {totalEps}
-                            </span>
-
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                disabled={updatingId === entry.media.id || entry.progress <= 0}
-                                onClick={() =>
-                                  handleUpdateProgress(entry.media.id, entry.progress, -1, entry.id)
-                                }
-                                className="w-6 h-6 rounded-md bg-white/5 hover:bg-white/10 text-slate-300 flex items-center justify-center disabled:opacity-40 cursor-pointer"
-                                aria-label="Diminuir episódio"
-                              >
-                                <Minus className="w-3 h-3" />
-                              </button>
-                              <button
-                                type="button"
-                                disabled={updatingId === entry.media.id}
-                                onClick={() =>
-                                  handleUpdateProgress(entry.media.id, entry.progress, 1, entry.id)
-                                }
-                                className="w-6 h-6 rounded-md bg-blue-600/20 hover:bg-blue-600 text-blue-400 hover:text-white flex items-center justify-center disabled:opacity-40 cursor-pointer transition-colors"
-                                aria-label="Avançar episódio"
-                              >
-                                <Plus className="w-3 h-3" />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-white/5">
-                            <span className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
-                              <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-                              Nota
-                            </span>
-                            <select
-                              value={entry.score ? (entry.score > 10 ? Math.round(entry.score / 10) : entry.score) : 0}
-                              disabled={updatingId === entry.media.id}
-                              onChange={(e) =>
-                                handleUpdateScore(
-                                  entry.media.id,
-                                  entry.progress,
-                                  Number(e.target.value),
-                                  entry.id
-                                )
-                              }
-                              aria-label={`Nota para ${title}`}
-                              className="bg-slate-950 border border-white/10 rounded-md px-2 py-0.5 text-[11px] font-bold text-white focus:outline-none focus:border-blue-500 cursor-pointer"
-                            >
-                              <option value={0}>—</option>
-                              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((val) => (
-                                <option key={val} value={val}>
-                                  {val}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  hasNextPage={currentPage < totalPages}
-                  onPageChange={setCurrentPage}
-                  className="mt-8"
-                />
-              </>
-            ) : (
-              <div className="bg-slate-900/40 border border-white/5 rounded-3xl p-12 text-center">
-                <p className="text-sm text-slate-400">Nenhum anime nesta categoria ainda.</p>
-              </div>
-            )}
-          </section>
+          <ProfileLibrary
+            isGoogleOnly={user.isGoogleOnly}
+            hasLists={animeList.length > 0}
+            currentList={currentList}
+            libraryQuery={libraryQuery}
+            onQueryChange={(q) => {
+              setLibraryQuery(q);
+              setCurrentPage(1);
+            }}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            updatingId={updatingId}
+            onUpdateProgress={handleUpdateProgress}
+            onUpdateScore={handleUpdateScore}
+            onExportList={handleExportList}
+          />
         )}
 
-        {/* Conteúdo da Aba: Estatísticas & DNA */}
         {section === 'stats' && (
-          <section className="space-y-6">
-            {!user.isGoogleOnly && (
-              <ActivityHeatmap history={user.stats?.activityHistory} />
-            )}
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Gêneros Favoritos (Recharts) */}
-              <div className="bg-slate-900/40 border border-white/5 rounded-3xl p-6">
-                <h2 className="text-xs font-black uppercase tracking-widest text-blue-400 mb-4">
-                  DNA de Gêneros
-                </h2>
-                <ProfileBarChart
-                  data={(stats?.genres || []).slice(0, 6).map((g) => ({
-                    name: GENRE_MAP[g.genre]?.label || g.genre,
-                    count: g.count,
-                  }))}
-                  defaultColor="#3b82f6"
-                  emptyText="Sem dados de gêneros ainda."
-                />
-              </div>
-
-              {/* Estúdios Mais Assistidos (Recharts) */}
-              <div className="bg-slate-900/40 border border-white/5 rounded-3xl p-6">
-                <h2 className="text-xs font-black uppercase tracking-widest text-emerald-400 mb-4">
-                  Estúdios Mais Assistidos
-                </h2>
-                <ProfileBarChart
-                  data={(stats?.studios || []).slice(0, 6).map((st) => ({
-                    name: st.studio?.name || 'Estúdio',
-                    count: st.count,
-                  }))}
-                  defaultColor="#10b981"
-                  emptyText="Sem dados de estúdios ainda."
-                />
-              </div>
-
-              {/* Suas Notas Atribuídas */}
-              <div className="bg-slate-900/40 border border-white/5 rounded-3xl p-6 flex flex-col">
-                <div className="flex items-center justify-between gap-2 mb-5">
-                  <h2 className="text-xs font-black uppercase tracking-widest text-amber-400">
-                    Suas Notas Atribuídas
-                  </h2>
-                  {stats?.scores && stats.scores.length > 0 && (
-                    <span className="text-[10px] font-bold text-slate-400 bg-white/5 px-2 py-0.5 rounded-md">
-                      {stats.scores.reduce((acc, s) => acc + s.count, 0)} notas
-                    </span>
-                  )}
-                </div>
-
-                {stats?.scores && stats.scores.length > 0 ? (
-                  <div className="flex-grow flex flex-col justify-end">
-                    <div className="h-44 flex items-end justify-between gap-2 border-b border-white/10 pb-2">
-                      {[...stats.scores]
-                        .sort((a, b) => a.score - b.score)
-                        .map((sc) => {
-                          const maxScore = Math.max(...stats.scores!.map((x) => x.count), 1);
-                          const pct = Math.max(12, Math.round((sc.count / maxScore) * 100));
-                          return (
-                            <div
-                              key={sc.score}
-                              className="flex-1 flex flex-col items-center justify-end h-full gap-1.5 group"
-                              title={`Nota ${sc.score}: ${sc.count} animes`}
-                            >
-                              <span className="text-[10px] font-bold text-slate-300 tabular-nums">
-                                {sc.count}
-                              </span>
-                              <div className="w-full flex-grow flex items-end justify-center">
-                                <div
-                                  className="w-full max-w-[22px] bg-amber-500/85 group-hover:bg-amber-400 rounded-t-md transition-colors"
-                                  style={{ height: `${pct}%` }}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-                    </div>
-                    <div className="flex items-center justify-between gap-2 pt-2">
-                      {[...stats.scores]
-                        .sort((a, b) => a.score - b.score)
-                        .map((sc) => (
-                          <span
-                            key={sc.score}
-                            className="flex-1 text-center text-[10px] font-bold text-slate-400 tabular-nums"
-                          >
-                            {sc.score}
-                          </span>
-                        ))}
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-400">Você ainda não atribuiu notas.</p>
-                )}
-              </div>
-            </div>
-
-            {/* Sistema de Conquistas Expandido */}
-            <ProfileAchievements stats={stats} />
-
-            {/* Animes Favoritos */}
-            {user.favourites?.anime?.nodes && user.favourites.anime.nodes.length > 0 && (
-              <div className="bg-slate-900/40 border border-white/5 rounded-3xl p-6">
-                <h2 className="text-xs font-black uppercase tracking-widest text-white mb-5 flex items-center gap-2">
-                  <Heart className="w-4 h-4 text-rose-400 fill-rose-400" />
-                  Animes Favoritos
-                </h2>
-                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
-                  {user.favourites.anime.nodes.map((fav) => {
-                    const favTitle = fav.title.english || fav.title.romaji || 'Anime';
-                    return (
-                      <Link
-                        key={fav.id}
-                        href={`/anime/${fav.id}`}
-                        className="group block"
-                      >
-                        <div className="relative aspect-[2/3] rounded-2xl overflow-hidden border border-white/10 group-hover:border-blue-500/40 mb-2 bg-slate-800 transition-colors">
-                          <Image
-                            src={fav.coverImage.large}
-                            alt={favTitle}
-                            fill
-                            sizes="140px"
-                            className="object-cover group-hover:scale-105 transition-transform duration-500"
-                          />
-                        </div>
-                        <p className="text-[11px] font-bold text-slate-300 group-hover:text-white line-clamp-1">
-                          {favTitle}
-                        </p>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Personagens Favoritos */}
-            {user.favourites?.characters?.nodes && user.favourites.characters.nodes.length > 0 && (
-              <div className="bg-slate-900/40 border border-white/5 rounded-3xl p-6">
-                <h2 className="text-xs font-black uppercase tracking-widest text-white mb-5">
-                  Personagens Favoritos
-                </h2>
-                <div className="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 gap-3">
-                  {user.favourites.characters.nodes.map((char) => (
-                    <div key={char.id} className="text-center">
-                      <div className="relative aspect-square rounded-2xl overflow-hidden border border-white/10 mb-2 bg-slate-800">
-                        <Image
-                          src={char.image.large}
-                          alt={char.name.full}
-                          fill
-                          sizes="96px"
-                          className="object-cover"
-                        />
-                      </div>
-                      <p className="text-[10px] font-bold text-slate-300 line-clamp-1">
-                        {char.name.full}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </section>
+          <div className="space-y-6">
+            <ProfileStats user={user} />
+            <ProfileFavorites favourites={user.favourites} />
+          </div>
         )}
       </div>
     </main>
