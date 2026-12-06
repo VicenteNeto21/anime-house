@@ -95,8 +95,13 @@ export default function WebtorPlayer({ magnet, poster, title }: WebtorPlayerProp
 
     const buildWebtorUrl = () => {
       const enhancedMagnet = enhanceMagnetWithTrackers(cleanMagnet, liveTrackers);
+      try {
+        sessionStorage.setItem('ah_webtor_magnet', enhancedMagnet);
+      } catch {
+        // Fallback caso sessionStorage esteja indisponível
+      }
       const url = new URL('/webtor.html', window.location.origin);
-      url.searchParams.set('magnet', enhancedMagnet);
+      url.searchParams.set('v', String(Date.now()));
       url.searchParams.set('title', title || 'Anime House');
       if (poster && /^https:\/\//i.test(poster)) {
         url.searchParams.set('poster', poster);

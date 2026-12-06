@@ -62,15 +62,19 @@
 
   <script>
     const params = new URLSearchParams(window.location.search);
-    const rawMagnet = params.get('magnet');
+    let storedMagnet = '';
+    try {
+      storedMagnet = sessionStorage.getItem('ah_webtor_magnet') || '';
+    } catch {}
+    const rawMagnet = params.get('magnet') || storedMagnet;
     const title = (params.get('title') || 'Anime House').slice(0, 120);
     const rawPoster = params.get('poster') || '';
     const safePoster = /^https:\/\//i.test(rawPoster) ? rawPoster : '';
 
     const isSafeMagnet =
-      rawMagnet &&
-      /^magnet:\?xt=urn:bt[ihm]/i.test(rawMagnet) &&
-      !/[<>'"`]/g.test(rawMagnet);
+      Boolean(rawMagnet) &&
+      /^magnet:\?xt=urn:bt[ihm]:[a-zA-Z0-9]+/i.test(rawMagnet) &&
+      !/[<>`]/g.test(rawMagnet);
 
     const loader = document.getElementById('loader');
     const statusText = document.getElementById('status-text');

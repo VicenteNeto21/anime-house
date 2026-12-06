@@ -19,8 +19,8 @@ export function isValidMagnetUri(uri: unknown): uri is string {
     return false;
   }
 
-  // Previne caracteres de controle e esquemas aninhados perigosos
-  if (/[\x00-\x1F\x7F<>"'`]/g.test(trimmed)) {
+  // Previne caracteres de controle e HTML tags perigosas
+  if (/[\x00-\x1F\x7F<>`]/g.test(trimmed)) {
     return false;
   }
 
