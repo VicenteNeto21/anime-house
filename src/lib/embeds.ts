@@ -13,7 +13,17 @@ export type AudioOption = 'default' | 'dub' | 'leg';
 export interface EmbedSource {
   id: string;
   name: string;
-  provider: 'streambetter' | 'embedplay' | 'maximaimg' | 'webtor' | string;
+  provider:
+    | 'streambetter'
+    | 'embedplay'
+    | 'cno'
+    | 'zoko'
+    | 'vidlink'
+    | '1337embed'
+    | 'megaplay'
+    | 'maximaimg'
+    | 'webtor'
+    | string;
   url: string;
   server?: string;
   audioLabel?: string;
@@ -122,7 +132,71 @@ export const EmbedPlayAPI = {
 };
 
 // ─────────────────────────────────────────────
-// 2. MaximaImg Direct HLS API (cdn-sv01.maximaimg.online)
+// 3. Cno.to AniList Direct Embed (beta.cno.to)
+// ─────────────────────────────────────────────
+export const CnoAPI = {
+  baseUrl: 'https://beta.cno.to',
+
+  getEpisodeUrl(
+    anilistId: string | number,
+    slug: string,
+    episode = 1,
+    audio: AudioOption = 'default'
+  ): string {
+    const cleanSlug = (slug || 'anime').toLowerCase().trim();
+    const lang = audio === 'dub' ? 'dub' : 'sub';
+    return `https://beta.cno.to/watch/${cleanSlug}-${anilistId}/${episode}?lang=${lang}&embed=ani`;
+  },
+};
+
+// ─────────────────────────────────────────────
+// 4. ZokoAnime MAL Embed (zokoanime.video)
+// ─────────────────────────────────────────────
+export const ZokoAPI = {
+  getEpisodeUrl(
+    malId: string | number,
+    episode = 1,
+    audio: AudioOption = 'default',
+    backup = false
+  ): string {
+    const lang = audio === 'dub' ? 'dub' : 'sub';
+    const base = `https://zokoanime.video/stream/mal/${malId}/${episode}/${lang}`;
+    return backup
+      ? `${base}?s=backup&autostart=true&asi=0&autonext=0`
+      : `${base}?autostart=true&asi=0&autonext=0`;
+  },
+};
+
+// ─────────────────────────────────────────────
+// 5. VidLink / 1337embed / MegaPlay (Internacionais)
+// ─────────────────────────────────────────────
+export const InternationalEmbedAPI = {
+  getVidLinkAnimeUrl(malId: string | number, episode = 1, audio: AudioOption = 'default'): string {
+    const lang = audio === 'dub' ? 'dub' : 'sub';
+    return `https://vidlink.pro/anime/${malId}/${episode}/${lang}?primaryColor=3b82f6`;
+  },
+  getVidLinkMovieUrl(tmdbId: string | number): string {
+    return `https://vidlink.pro/movie/${tmdbId}?primaryColor=3b82f6`;
+  },
+  get1337AnimeUrl(anilistId: string | number, episode = 1, audio: AudioOption = 'default'): string {
+    const lang = audio === 'dub' ? 'dub' : 'sub';
+    return `https://1337embed.wtf/embed/anime/${anilistId}/${episode}?audio=${lang}`;
+  },
+  get1337MovieUrl(tmdbId: string | number): string {
+    return `https://1337embed.wtf/embed/movie/${tmdbId}`;
+  },
+  getMegaPlayAnimeUrl(
+    anilistId: string | number,
+    episode = 1,
+    audio: AudioOption = 'default'
+  ): string {
+    const lang = audio === 'dub' ? 'dub' : 'sub';
+    return `https://megaplay.buzz/stream/ani/${anilistId}/${episode}/${lang}`;
+  },
+};
+
+// ─────────────────────────────────────────────
+// 4. MaximaImg Direct HLS API (cdn-sv01.maximaimg.online)
 // ─────────────────────────────────────────────
 export const MaximaImgAPI = {
   getEpisodeUrl(slug: string, episode = 1): string {
@@ -146,13 +220,101 @@ export function getEmbedSources(
   episode = 1,
   audio: AudioOption = 'default',
   slug?: string,
-  imdbId?: string
+  imdbId?: string,
+  anilistId?: string | number,
+  malId?: string | number
 ): EmbedSource[] {
   const sources: EmbedSource[] = [];
 
   const mainId = tmdbId || imdbId;
 
-  // 1. Provedor Primário Recomendado: StreamBetter Oficial (streambetter.shop)
+  // 1. Provedor Primário: EmbedPlay Oficial (embedplayapi.top) - TMDB / IMDb
+  if (mainId) {
+    sources.push({
+      id: 'embedplay',
+      name: 'EmbedPlay (Oficial)',
+      provider: 'embedplay',
+      url: EmbedPlayAPI.getEpisodeUrl(mainId, season, episode),
+      audioLabel: 'AUTO',
+      type: 'iframe',
+    });
+
+    if (season > 1) {
+      sources.push({
+        id: 'embedplay-s1',
+        name: 'EmbedPlay (Temporada 1)',
+        provider: 'embedplay',
+        url: EmbedPlayAPI.getEpisodeUrl(mainId, 1, episode),
+        audioLabel: 'AUTO',
+        type: 'iframe',
+      });
+    }
+  }
+
+  // 2. Provedor Direto AniList: Cno.to (beta.cno.to)
+  if (anilistId) {
+    sources.push({
+      id: 'cno',
+      name: 'Cno.to (AniList HD)',
+      provider: 'cno',
+      url: CnoAPI.getEpisodeUrl(anilistId, slug || 'anime', episode, audio),
+      audioLabel: audio === 'dub' ? 'DUB' : 'LEG',
+      type: 'iframe',
+    });
+  }
+
+  // 3. ZokoAnime (MAL ID - Principal & Backup)
+  if (malId) {
+    sources.push({
+      id: 'zoko',
+      name: 'ZokoAnime (Principal)',
+      provider: 'zoko',
+      url: ZokoAPI.getEpisodeUrl(malId, episode, audio, false),
+      audioLabel: audio === 'dub' ? 'DUB' : 'SUB',
+      type: 'iframe',
+    });
+    sources.push({
+      id: 'zoko-backup',
+      name: 'ZokoAnime (Backup)',
+      provider: 'zoko',
+      url: ZokoAPI.getEpisodeUrl(malId, episode, audio, true),
+      audioLabel: audio === 'dub' ? 'DUB' : 'SUB',
+      type: 'iframe',
+    });
+  }
+
+  // 4. Internacionais: VidLink, 1337embed e MegaPlay
+  if (malId) {
+    sources.push({
+      id: 'vidlink',
+      name: 'VidLink (HD)',
+      provider: 'vidlink',
+      url: InternationalEmbedAPI.getVidLinkAnimeUrl(malId, episode, audio),
+      audioLabel: audio === 'dub' ? 'DUB' : 'SUB',
+      type: 'iframe',
+    });
+  }
+
+  if (anilistId) {
+    sources.push({
+      id: '1337embed',
+      name: '1337embed (AniList)',
+      provider: '1337embed',
+      url: InternationalEmbedAPI.get1337AnimeUrl(anilistId, episode, audio),
+      audioLabel: audio === 'dub' ? 'DUB' : 'SUB',
+      type: 'iframe',
+    });
+    sources.push({
+      id: 'megaplay',
+      name: 'MegaPlay (AniList)',
+      provider: 'megaplay',
+      url: InternationalEmbedAPI.getMegaPlayAnimeUrl(anilistId, episode, audio),
+      audioLabel: audio === 'dub' ? 'DUB' : 'SUB',
+      type: 'iframe',
+    });
+  }
+
+  // 2. Provedor Secundário: StreamBetter Oficial (streambetter.shop)
   if (tmdbId) {
     sources.push({
       id: 'streambetter',
@@ -171,29 +333,6 @@ export function getEmbedSources(
         name: 'StreamBetter (Temporada 1)',
         provider: 'streambetter',
         url: StreamBetterAPI.getEpisodeUrl(tmdbId, 1, episode),
-        audioLabel: 'AUTO',
-        type: 'iframe',
-      });
-    }
-  }
-
-  // 2. Provedor Secundário: EmbedPlay Oficial (embedplayapi.top)
-  if (mainId) {
-    sources.push({
-      id: 'embedplay',
-      name: 'EmbedPlay (Oficial VIP)',
-      provider: 'embedplay',
-      url: EmbedPlayAPI.getEpisodeUrl(mainId, season, episode),
-      audioLabel: 'AUTO',
-      type: 'iframe',
-    });
-
-    if (season > 1) {
-      sources.push({
-        id: 'embedplay-s1',
-        name: 'EmbedPlay (Temporada 1)',
-        provider: 'embedplay',
-        url: EmbedPlayAPI.getEpisodeUrl(mainId, 1, episode),
         audioLabel: 'AUTO',
         type: 'iframe',
       });
@@ -220,10 +359,74 @@ export function getEmbedSources(
  */
 export function getMovieEmbedSources(
   tmdbId: string | number = '',
-  _audio: AudioOption = 'default',
-  slug?: string
+  audio: AudioOption = 'default',
+  slug?: string,
+  imdbId?: string,
+  anilistId?: string | number,
+  malId?: string | number
 ): EmbedSource[] {
   const sources: EmbedSource[] = [];
+  const mainId = tmdbId || imdbId;
+
+  if (mainId) {
+    sources.push({
+      id: 'embedplay',
+      name: 'EmbedPlay (Oficial)',
+      provider: 'embedplay',
+      url: EmbedPlayAPI.getMovieUrl(mainId),
+      type: 'iframe',
+    });
+  }
+
+  if (anilistId) {
+    sources.push({
+      id: 'cno',
+      name: 'Cno.to (AniList HD)',
+      provider: 'cno',
+      url: CnoAPI.getEpisodeUrl(anilistId, slug || 'anime', 1, audio),
+      audioLabel: audio === 'dub' ? 'DUB' : 'LEG',
+      type: 'iframe',
+    });
+  }
+
+  if (malId) {
+    sources.push({
+      id: 'zoko',
+      name: 'ZokoAnime (Principal)',
+      provider: 'zoko',
+      url: ZokoAPI.getEpisodeUrl(malId, 1, audio, false),
+      audioLabel: audio === 'dub' ? 'DUB' : 'SUB',
+      type: 'iframe',
+    });
+  }
+
+  if (tmdbId) {
+    sources.push({
+      id: 'vidlink',
+      name: 'VidLink (HD)',
+      provider: 'vidlink',
+      url: InternationalEmbedAPI.getVidLinkMovieUrl(tmdbId),
+      type: 'iframe',
+    });
+    sources.push({
+      id: '1337embed',
+      name: '1337embed (HD)',
+      provider: '1337embed',
+      url: InternationalEmbedAPI.get1337MovieUrl(tmdbId),
+      type: 'iframe',
+    });
+  }
+
+  if (anilistId) {
+    sources.push({
+      id: 'megaplay',
+      name: 'MegaPlay (AniList)',
+      provider: 'megaplay',
+      url: InternationalEmbedAPI.getMegaPlayAnimeUrl(anilistId, 1, audio),
+      audioLabel: audio === 'dub' ? 'DUB' : 'SUB',
+      type: 'iframe',
+    });
+  }
 
   if (tmdbId) {
     sources.push({
@@ -231,14 +434,6 @@ export function getMovieEmbedSources(
       name: 'StreamBetter (Multi-Fontes)',
       provider: 'streambetter',
       url: StreamBetterAPI.getMovieUrl(tmdbId),
-      type: 'iframe',
-    });
-
-    sources.push({
-      id: 'embedplay',
-      name: 'EmbedPlay (Oficial VIP)',
-      provider: 'embedplay',
-      url: EmbedPlayAPI.getMovieUrl(tmdbId),
       type: 'iframe',
     });
   }

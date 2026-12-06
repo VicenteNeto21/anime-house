@@ -10,7 +10,7 @@ const withSerwist = withSerwistInit({
 const nextConfig: NextConfig = {
   turbopack: {},
   output: 'standalone',
-  serverExternalPackages: ['pino'],
+  serverExternalPackages: ['pino', '@consumet/extensions'],
   typescript: {
     ignoreBuildErrors: true, // TypeScript warnings não bloqueiam deploy
   },
@@ -137,7 +137,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'Content-Security-Policy-Report-Only',
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://www.googletagmanager.com https://*.google.com https://*.googlesyndication.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; connect-src 'self' https://graphql.anilist.co https://kitsu.io https://api.themoviedb.org https://*.google.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://*.youtube.com https://streambetter.shop https://streambetter.lat https://embedplayapi.top https://*.webtor.io; object-src 'none'; base-uri 'self';",
+            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://www.googletagmanager.com https://*.google.com https://*.googlesyndication.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; connect-src 'self' https://graphql.anilist.co https://kitsu.io https://api.themoviedb.org https://*.google.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://*.youtube.com https://streambetter.shop https://streambetter.lat https://embedplayapi.top https://*.cno.to https://zokoanime.video https://vidlink.pro https://1337embed.wtf https://megaplay.buzz https://*.webtor.io; object-src 'none'; base-uri 'self';",
           },
         ],
       },

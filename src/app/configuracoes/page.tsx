@@ -462,8 +462,13 @@ export default function SettingsPage() {
                   onChange={(val) => updateSetting('preferredServer', val)}
                   options={[
                     { value: 'auto', label: 'Automático', description: 'Melhor fonte disponível' },
-                    { value: 'streambetter', label: 'StreamBetter', description: 'Multi-fontes VIP' },
                     { value: 'embedplay', label: 'EmbedPlay', description: 'TMDB / IMDb direto' },
+                    { value: 'cno', label: 'Cno.to', description: 'AniList direto (LEG/DUB)' },
+                    { value: 'zoko', label: 'ZokoAnime', description: 'MAL direto (SUB/DUB)' },
+                    { value: 'vidlink', label: 'VidLink', description: 'Internacional HD' },
+                    { value: '1337embed', label: '1337embed', description: 'AniList / TMDB' },
+                    { value: 'megaplay', label: 'MegaPlay', description: 'AniList direto' },
+                    { value: 'streambetter', label: 'StreamBetter', description: 'Multi-fontes VIP' },
                     { value: 'webtor', label: 'Webtor (P2P)', description: 'Streaming via torrent' },
                   ]}
                 />

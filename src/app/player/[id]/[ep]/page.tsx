@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { usePlayerStore } from '@/stores/usePlayerStore';
 import { Anime, AniListAPI, TMDBAPI } from '@/lib/api';
-import { getEmbedSources, EmbedSource, AudioOption } from '@/lib/embeds';
+import { getEmbedSources, getMovieEmbedSources, EmbedSource, AudioOption } from '@/lib/embeds';
 import { WatchHistory } from '@/lib/history';
 import { translateEpisodeTitle } from '@/lib/episodeTitles';
 import { AniSkipAPI, SkipTime } from '@/lib/aniskip';
@@ -24,18 +24,18 @@ import UnreleasedEpisodeBanner from '@/components/player/UnreleasedEpisodeBanner
 import CommentsSection from '@/components/comments/CommentsSection';
 import AdBanner from '@/components/ads/AdBanner';
 import { ADSENSE_SLOTS } from '@/lib/adsense';
-import { 
-  AlertTriangle, 
-  VideoOff, 
-  Star, 
-  Clock, 
-  BookOpen, 
-  Gem, 
+import {
+  AlertTriangle,
+  VideoOff,
+  Star,
+  Clock,
+  BookOpen,
+  Gem,
   ExternalLink,
   ChevronDown,
 } from 'lucide-react';
 
-const ArtVideoPlayer = dynamic(() => import('@/components/player/ArtVideoPlayer'), { 
+const ArtVideoPlayer = dynamic(() => import('@/components/player/ArtVideoPlayer'), {
   ssr: false,
   loading: () => (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950">
@@ -47,7 +47,7 @@ const ArtVideoPlayer = dynamic(() => import('@/components/player/ArtVideoPlayer'
   ),
 });
 
-const WebtorPlayer = dynamic(() => import('@/components/player/WebtorPlayer'), { 
+const WebtorPlayer = dynamic(() => import('@/components/player/WebtorPlayer'), {
   ssr: false,
   loading: () => (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black">
@@ -84,7 +84,7 @@ export default function PlayerPage() {
 
   const [sources, setSources] = useState<EmbedSource[]>([]);
   const [activeSource, setActiveSource] = useState<string>(
-    preferredServer === 'auto' ? 'streambetter' : preferredServer
+    preferredServer === 'auto' ? 'embedplay' : preferredServer
   );
   const [audio, setAudio] = useState<AudioOption>(preferredAudio);
   const [showServerMenu, setShowServerMenu] = useState(false);
@@ -136,7 +136,7 @@ export default function PlayerPage() {
                   return { ...prev, streamingEpisodes: merged };
                 });
               })
-              .catch(() => {});
+              .catch(() => { });
           } else {
             setError('Anime não encontrado.');
           }
@@ -237,14 +237,30 @@ export default function PlayerPage() {
   useEffect(() => {
     if (!anime) return;
     const effectiveSlug = slug || AniListAPI.slugify(anime.titleRomaji || anime.titleEnglish || anime.title);
-    const streamSources = getEmbedSources(
-      tmdbId || '',
-      tmdbSeason,
-      currentEp,
-      audio,
-      effectiveSlug,
-      imdbId || undefined
-    );
+    const isMovie =
+      anime.format?.toUpperCase() === 'MOVIE' ||
+      anime.format?.toLowerCase().includes('filme');
+
+    const streamSources = isMovie
+      ? getMovieEmbedSources(
+          tmdbId || '',
+          audio,
+          effectiveSlug,
+          imdbId || undefined,
+          anime.id,
+          anime.malId || undefined
+        )
+      : getEmbedSources(
+          tmdbId || '',
+          tmdbSeason,
+          currentEp,
+          audio,
+          effectiveSlug,
+          imdbId || undefined,
+          anime.id,
+          anime.malId || undefined
+        );
+
     queueMicrotask(() => {
       if (streamSources.length > 0) {
         if (!streamSources.find((s) => s.id === activeSource) || ((tmdbId || imdbId) && activeSource === 'maximaimg')) {
@@ -349,16 +365,16 @@ export default function PlayerPage() {
   // Display sources with optional active Torrent
   const displaySources: EmbedSource[] = webtorMagnet
     ? [
-        ...sources,
-        {
-          id: 'webtor',
-          name: 'Webtor (Torrent P2P)',
-          provider: 'webtor',
-          audioLabel: audio === 'dub' ? 'DUB' : 'LEG',
-          type: 'iframe',
-          url: webtorMagnet,
-        } as EmbedSource,
-      ]
+      ...sources,
+      {
+        id: 'webtor',
+        name: 'Webtor (Torrent P2P)',
+        provider: 'webtor',
+        audioLabel: audio === 'dub' ? 'DUB' : 'LEG',
+        type: 'iframe',
+        url: webtorMagnet,
+      } as EmbedSource,
+    ]
     : sources;
 
   const currentSource = displaySources.find((s) => s.id === activeSource) || displaySources[0];
@@ -439,9 +455,8 @@ export default function PlayerPage() {
       </div>
 
       <div
-        className={`container mx-auto px-4 lg:px-8 pt-20 pb-20 relative z-10 transition-all ${
-          isTheaterMode ? 'max-w-full px-2 lg:px-4' : ''
-        }`}
+        className={`container mx-auto px-4 lg:px-8 pt-20 pb-20 relative z-10 transition-all ${isTheaterMode ? 'max-w-full px-2 lg:px-4' : ''
+          }`}
       >
         {/* Breadcrumbs */}
         {!isTheaterMode && (
@@ -583,10 +598,10 @@ export default function PlayerPage() {
                       {anime.genres?.some((g) => ['Hentai', 'Ecchi', 'Gore'].includes(g))
                         ? '18+'
                         : anime.genres?.some((g) => ['Psychological', 'Horror', 'Thriller'].includes(g))
-                        ? '16+'
-                        : anime.genres?.some((g) => ['Action', 'Drama', 'Mecha'].includes(g))
-                        ? '14+'
-                        : 'Livre'}
+                          ? '16+'
+                          : anime.genres?.some((g) => ['Action', 'Drama', 'Mecha'].includes(g))
+                            ? '14+'
+                            : 'Livre'}
                     </span>
                     <Link href={`/anime/${anime.id}`} className="hover:text-blue-400 transition-colors min-w-0">
                       <h1 className="text-lg md:text-xl font-black text-white uppercase tracking-tight leading-tight truncate">
@@ -616,11 +631,10 @@ export default function PlayerPage() {
                     )}
 
                     <span
-                      className={`px-2 py-1 rounded-md border ${
-                        anime.status === 'Em Lançamento'
-                          ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                          : 'bg-slate-800/50 border-white/5 text-slate-400'
-                      }`}
+                      className={`px-2 py-1 rounded-md border ${anime.status === 'Em Lançamento'
+                        ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                        : 'bg-slate-800/50 border-white/5 text-slate-400'
+                        }`}
                     >
                       {anime.status}
                     </span>
@@ -730,10 +744,10 @@ export default function PlayerPage() {
         animeTitles={
           anime
             ? {
-                english: anime.titleEnglish,
-                romaji: anime.titleRomaji,
-                native: anime.titleNative,
-              }
+              english: anime.titleEnglish,
+              romaji: anime.titleRomaji,
+              native: anime.titleNative,
+            }
             : undefined
         }
         currentEp={currentEp}

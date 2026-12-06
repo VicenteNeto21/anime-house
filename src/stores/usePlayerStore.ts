@@ -4,7 +4,16 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AudioOption } from '@/lib/embeds';
 
-export type ServerPreference = 'auto' | 'streambetter' | 'embedplay' | 'webtor';
+export type ServerPreference =
+  | 'auto'
+  | 'embedplay'
+  | 'cno'
+  | 'zoko'
+  | 'vidlink'
+  | '1337embed'
+  | 'megaplay'
+  | 'streambetter'
+  | 'webtor';
 
 export interface PlayerStoreState {
   autoPlay: boolean;

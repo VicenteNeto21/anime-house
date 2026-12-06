@@ -79,8 +79,8 @@ Estes projetos públicos elevam o **Anime House** muito além de um catálogo co
 - **Prioridade:** 🎨 Engajamento Editorial.
 
 ### ✅ 1.9 Mappers Open-Source no GitHub (Referência Técnica) — **Implementado**
-- [`animemandir/hianime-mapper`](https://github.com/animemandir/hianime-mapper) e [`walterwhite-69/Anivexa-API`](https://github.com/walterwhite-69/Anivexa-API): exemplos em Node.js/Hono de algoritmos de *string similarity* e cruzamento de IDs AniList para listas de episódios.
-- **Como foi usado no Anime House:** Criado motor de similaridade (`src/lib/similarity.ts` com Sørensen-Dice + Levenshtein + normalização de temporadas) e mapper multi-fonte AniList → Episódios (`src/lib/server/episode-mapper.ts` com fallback Ani.zip → Jikan/MAL → Kitsu) integrados em `/api/anizip`, `AnimeExtraSections.tsx`, `mangadex.ts` e `multiSource.ts`.
+- [`animemandir/hianime-mapper`](https://github.com/animemandir/hianime-mapper), [`walterwhite-69/Anivexa-API`](https://github.com/walterwhite-69/Anivexa-API), [`shafat-96/anime-mapper`](https://github.com/shafat-96/anime-mapper), [`ghoshRitesh12/aniwatch-api`](https://github.com/ghoshRitesh12/aniwatch-api), [`anibridge/anibridge-mappings`](https://github.com/anibridge/anibridge-mappings) e [`Goldenfreddy0703/Otaku-Mappings`](https://github.com/Goldenfreddy0703/Otaku-Mappings): referências de *string similarity*, mapeamento de temporadas/episódios e agregação AniList → listas de episódios.
+- **Como foi usado no Anime House:** Criado motor de similaridade (`src/lib/similarity.ts` com Sørensen-Dice + Levenshtein + normalização de temporadas) e mapper multi-fonte AniList → Episódios (`src/lib/server/episode-mapper.ts` com cascata **Ani.zip → TMDB PT-BR → Jikan/MAL paginado → Kitsu paginado → `@consumet/extensions` Hianime**) integrados em `/api/anizip`, `AnimeExtraSections.tsx`, `mangadex.ts` e `multiSource.ts`.
 
 ---
 
