@@ -10,10 +10,14 @@
   },
   "dependencies": {
     "@consumet/extensions": "^1.8.8",
+    "@giscus/react": "^3.1.0",
     "@google/genai": "^1.51.0",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "@webtor/player-sdk-js": "^0.2.15",
     "artplayer": "^5.4.0",
     "cheerio": "^1.2.0",
+    "cmdk": "^1.1.1",
     "framer-motion": "^12.38.0",
     "hls.js": "^1.6.16",
     "lru-cache": "^11.3.6",
@@ -21,10 +25,13 @@
     "next": "^16.5.0",
     "next-auth": "^4.24.14",
     "next-themes": "^0.4.6",
+    "nuqs": "^2.10.3",
     "pino": "^10.3.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "recharts": "^3.11.3",
     "sonner": "^2.0.8",
+    "vaul": "^1.1.2",
     "zod": "^4.4.3"
   },
   "devDependencies": {

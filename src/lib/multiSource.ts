@@ -1,4 +1,5 @@
 import { getAnimeMapping, type AnimeMappingResult, type ExternalDatabaseLink } from '@/lib/server/anime-mapping';
+import { findBestMatch } from '@/lib/similarity';
 import type { Anime } from '@/lib/api';
 
 export interface SourceStat {
@@ -63,7 +64,7 @@ async function fetchKitsuStats(title: string, kitsuId?: number | null): Promise<
     const baseUrl = process.env.NEXT_PUBLIC_KITSU_BASE_URL || 'https://kitsu.io/api/edge';
     const endpoint = kitsuId
       ? `${baseUrl}/anime/${kitsuId}`
-      : `${baseUrl}/anime?filter[text]=${encodeURIComponent(title)}&page[limit]=1`;
+      : `${baseUrl}/anime?filter[text]=${encodeURIComponent(title)}&page[limit]=5`;
 
     const res = await fetch(endpoint, {
       headers: { Accept: 'application/vnd.api+json' },
@@ -76,6 +77,9 @@ async function fetchKitsuStats(title: string, kitsuId?: number | null): Promise<
       id: string;
       attributes?: {
         slug?: string;
+        canonicalTitle?: string | null;
+        titles?: Record<string, string | undefined>;
+        abbreviatedTitles?: string[];
         averageRating?: string | null;
         ratingRank?: number | null;
         popularityRank?: number | null;
@@ -83,7 +87,18 @@ async function fetchKitsuStats(title: string, kitsuId?: number | null): Promise<
     };
 
     const json = (await res.json()) as { data?: KitsuItem | KitsuItem[] };
-    const item = Array.isArray(json.data) ? json.data[0] : json.data;
+    const item = Array.isArray(json.data)
+      ? findBestMatch(
+          title,
+          json.data,
+          (entry) => [
+            entry.attributes?.canonicalTitle,
+            ...Object.values(entry.attributes?.titles || {}),
+            ...(entry.attributes?.abbreviatedTitles || []),
+          ],
+          0.55
+        )?.item || json.data[0]
+      : json.data;
     if (!item) return null;
 
     const attrs = item.attributes;

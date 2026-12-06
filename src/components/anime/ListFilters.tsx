@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useQueryStates, parseAsString } from 'nuqs';
 import { AniListAPI } from '@/lib/api';
 import { useState, useEffect, useCallback } from 'react';
 import {
@@ -26,32 +26,42 @@ interface ListFiltersProps {
 }
 
 export default function ListFilters({ genres }: ListFiltersProps) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const [filters, setFilters] = useQueryStates(
+    {
+      genre: parseAsString.withDefault(''),
+      sort: parseAsString.withDefault('TRENDING_DESC'),
+      year: parseAsString.withDefault(''),
+      season: parseAsString.withDefault(''),
+      view: parseAsString.withDefault('grid'),
+      search: parseAsString.withDefault(''),
+      status: parseAsString.withDefault(''),
+      dubbed: parseAsString.withDefault(''),
+      page: parseAsString.withDefault('1'),
+    },
+    { shallow: false, scroll: false }
+  );
 
-  const currentGenre = searchParams.get('genre') || '';
-  const currentSort = searchParams.get('sort') || 'TRENDING_DESC';
-  const currentYear = searchParams.get('year') || '';
-  const currentSeason = searchParams.get('season') || '';
-  const currentView = searchParams.get('view') || 'grid';
-  const currentSearch = searchParams.get('search') || '';
-  const currentStatus = searchParams.get('status') || '';
-  const currentDubbed = searchParams.get('dubbed') || '';
+  const {
+    genre: currentGenre,
+    sort: currentSort,
+    year: currentYear,
+    season: currentSeason,
+    view: currentView,
+    search: currentSearch,
+    status: currentStatus,
+    dubbed: currentDubbed,
+  } = filters;
 
   const [searchTerm, setSearchTerm] = useState(currentSearch);
 
   const updateFilters = useCallback(
     (key: string, value: string) => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (value) {
-        params.set(key, value);
-      } else {
-        params.delete(key);
-      }
-      params.set('page', '1');
-      router.push(`/lista?${params.toString()}`, { scroll: false });
+      void setFilters({
+        [key]: value || null,
+        page: '1',
+      });
     },
-    [searchParams, router]
+    [setFilters]
   );
 
   // Debounce for search
@@ -76,9 +86,17 @@ export default function ListFilters({ genres }: ListFiltersProps) {
 
   const clearAllFilters = () => {
     setSearchTerm('');
-    const params = new URLSearchParams();
-    if (currentView === 'list') params.set('view', 'list');
-    router.push(`/lista${params.toString() ? `?${params.toString()}` : ''}`, { scroll: false });
+    void setFilters({
+      genre: null,
+      sort: null,
+      year: null,
+      season: null,
+      search: null,
+      status: null,
+      dubbed: null,
+      page: null,
+      view: currentView === 'list' ? 'list' : null,
+    });
   };
 
   const sortOptions = [
@@ -198,7 +216,7 @@ export default function ListFilters({ genres }: ListFiltersProps) {
       {/* Quick Filters */}
       <div className="flex flex-wrap items-center gap-2">
         {quickTags.map((tag) => {
-          const isActive = searchParams.get(tag.key) === tag.value;
+          const isActive = filters[tag.key as keyof typeof filters] === tag.value;
           const IconComp = tag.icon;
           return (
             <button

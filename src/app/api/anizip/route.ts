@@ -1,17 +1,17 @@
 import { NextResponse } from 'next/server';
-import { getAniZipEpisodes } from '@/lib/anizip';
+import { mapAniListToEpisodes } from '@/lib/server/episode-mapper';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const anilistId = searchParams.get('anilistId');
 
   if (!anilistId || !/^\d+$/.test(anilistId)) {
-    return NextResponse.json({ episodes: [] }, { status: 400 });
+    return NextResponse.json({ episodes: [], source: 'none' }, { status: 400 });
   }
 
-  const episodes = await getAniZipEpisodes(anilistId);
+  const { episodes, source } = await mapAniListToEpisodes(anilistId);
   return NextResponse.json(
-    { episodes },
+    { episodes, source },
     {
       headers: {
         'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=3600',

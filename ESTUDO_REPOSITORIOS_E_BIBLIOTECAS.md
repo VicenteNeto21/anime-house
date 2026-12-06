@@ -13,12 +13,13 @@ Levantamento completo de **repositórios open-source no GitHub**, **APIs especia
 - [x] **1.2 Trace.moe** — Busca reversa por print/cena de anime em `/buscar-cena` e `/api/tracemoe` (upload, Ctrl+V e URL).
 - [x] **1.3 Sinônimos e Apelidos na Busca (`SearchModal.tsx`)** — Expansão automática de apelidos (`snk`, `kny`, `jjk`, `tensura`, `bnha`, `danmachi`, `oregairu`, `fmab`, etc.) inspirada no `manami-project`.
 - [x] **1.4 Shikimori API (`shikimori.one`)** — Galeria de cenas em HD com lightbox em `src/lib/shikimori.ts` e `AnimeScreenshots.tsx` (streamed via `<Suspense>`).
-- [ ] **1.8 Sakugabooru & Animechan** — Clipes *sakuga* e citações de personagens.
+- [x] **1.8 Sakugabooru & Animechan** — Clipes *sakuga* em `/anime/[id]` (`src/lib/sakugabooru.ts`, `AnimeSakuga.tsx`) e widget **Frase do Dia** traduzida para PT-BR na Home (`src/lib/animechan.ts`, `QuoteOfTheDay.tsx`).
+- [x] **1.9 Mappers Open-Source (`hianime-mapper` / `Anivexa-API`)** — Motor de *string similarity* (`src/lib/similarity.ts`) e mapper multi-fonte AniList → Episódios (`src/lib/server/episode-mapper.ts`) integrados em `/api/anizip`, `AnimeExtraSections.tsx`, `mangadex.ts` e `multiSource.ts`.
 
 ### Bibliotecas NPM
-- [ ] **UX & Busca:** `cmdk` • `nuqs` • `vaul` • `embla-carousel-react` • `fuse.js`
+- [x] **UX & Busca:** `cmdk` (Command Palette `Ctrl+K`) • `nuqs` (filtros URL `/lista`) • `vaul` (Bottom Sheet mobile) — *Restam: `embla-carousel-react`, `fuse.js`*
 - [ ] **Estado & PWA:** `@tanstack/react-query` • `zustand` • `@serwist/next`
-- [ ] **Comunidade, Gráficos & SEO:** `@giscus/react` • `recharts` • `@vercel/analytics` • `next/og`
+- [x] **Comunidade, Gráficos & SEO:** `@giscus/react` (`CommentsSection.tsx`) • `recharts` (`AnimeScoreChart.tsx`, `ProfileCharts.tsx`) • `@vercel/analytics` + `@vercel/speed-insights` • `next/og` (`opengraph-image.tsx`)
 - [ ] **Player & Legendas:** `@vidstack/react` • `assjs` • `react-hotkeys-hook`
 - [ ] **Segurança & Testes:** `@upstash/ratelimit` • `@t3-oss/env-nextjs` • `schema-dts` • `vitest` • `@playwright/test` • `@next/bundle-analyzer`
 
@@ -71,13 +72,14 @@ Estes projetos públicos elevam o **Anime House** muito além de um catálogo co
 - **Como foi usado no Anime House:** Integrado em [`src/lib/mangadex.ts`](file:///c:/Users/FIT/Desktop/anime-house/src/lib/mangadex.ts) e [`AnimeAdaptationCard.tsx`](file:///c:/Users/FIT/Desktop/anime-house/src/components/anime/AnimeAdaptationCard.tsx), exibindo capítulos, volumes, status traduzido e link direto para o MangaDex ao lado do AniList.
 - **Status:** `[x]` Concluído.
 
-### ✨ 1.8 Sakugabooru API & Animechan (Conteúdo Editorial Rico)
+### ✅ 1.8 Sakugabooru API & Animechan (Conteúdo Editorial Rico) — **Implementado**
 - **Sakugabooru (`/posts.json`):** Permite exibir cenas de destaque de animação (*sakuga*) e creditar os animadores-chave (*key animators*) na página de Produção/Staff.
 - **Animechan ([`animechan.io`](https://animechan.io/)):** API REST de frases icônicas de personagens com título do anime e autor — ótima para um widget **"Frase do Dia"** na Home ou na página do anime.
 - **Prioridade:** 🎨 Engajamento Editorial.
 
-### 🧩 1.9 Mappers Open-Source no GitHub (Referência Técnica)
+### ✅ 1.9 Mappers Open-Source no GitHub (Referência Técnica) — **Implementado**
 - [`animemandir/hianime-mapper`](https://github.com/animemandir/hianime-mapper) e [`walterwhite-69/Anivexa-API`](https://github.com/walterwhite-69/Anivexa-API): exemplos em Node.js/Hono de algoritmos de *string similarity* e cruzamento de IDs AniList para listas de episódios.
+- **Como foi usado no Anime House:** Criado motor de similaridade (`src/lib/similarity.ts` com Sørensen-Dice + Levenshtein + normalização de temporadas) e mapper multi-fonte AniList → Episódios (`src/lib/server/episode-mapper.ts` com fallback Ani.zip → Jikan/MAL → Kitsu) integrados em `/api/anizip`, `AnimeExtraSections.tsx`, `mangadex.ts` e `multiSource.ts`.
 
 ---
 

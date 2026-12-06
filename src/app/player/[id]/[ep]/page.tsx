@@ -18,6 +18,7 @@ import EpisodeSidebar from '@/components/player/EpisodeSidebar';
 import NextEpisodeCountdown from '@/components/player/NextEpisodeCountdown';
 import ReportEpisodeModal from '@/components/player/ReportEpisodeModal';
 import UnreleasedEpisodeBanner from '@/components/player/UnreleasedEpisodeBanner';
+import CommentsSection from '@/components/comments/CommentsSection';
 import AdBanner from '@/components/ads/AdBanner';
 import { ADSENSE_SLOTS } from '@/lib/adsense';
 import { 
@@ -725,6 +726,12 @@ export default function PlayerPage() {
             <div className={`${isTheaterMode ? '' : 'lg:hidden'}`}>
               <EpisodeSidebar anime={anime} currentEp={currentEp} totalEps={totalEps} id={id} />
             </div>
+
+            {/* Comentários do Episódio (Giscus) */}
+            <CommentsSection
+              term={`anime-${anime.id}-ep-${currentEp}`}
+              title={`Comentários — Episódio ${currentEp}`}
+            />
           </div>
 
           {/* ─── Desktop Sidebar: Episode List ─── */}

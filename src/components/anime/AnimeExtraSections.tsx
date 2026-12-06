@@ -1,14 +1,17 @@
 import type { Anime } from '@/lib/api';
-import { getAniZipEpisodes, translateBatchToPtBr } from '@/lib/anizip';
+import { translateBatchToPtBr } from '@/lib/anizip';
+import { mapAniListToEpisodes } from '@/lib/server/episode-mapper';
 import { getAnimeThemes, getAnimeEpisodeGuide } from '@/lib/jikan';
 import { getMangaDexInfo } from '@/lib/mangadex';
 import { getMultiSourceStats } from '@/lib/multiSource';
 import { getShikimoriScreenshots } from '@/lib/shikimori';
+import { getSakugaClips } from '@/lib/sakugabooru';
 import EpisodeList from './EpisodeList';
 import MultiSourceStats from './MultiSourceStats';
 import AnimeThemes from './AnimeThemes';
 import AnimeFillerGuide from './AnimeFillerGuide';
 import AnimeScreenshots from './AnimeScreenshots';
+import AnimeSakuga from './AnimeSakuga';
 import AnimeAdaptationCard, { type EnrichedAdaptation } from './AnimeAdaptationCard';
 
 export function ExtraSectionSkeleton({ title }: { title: string }) {
@@ -41,7 +44,7 @@ export async function EpisodesSection({
   animePoster?: string;
   streamingEpisodes?: Anime['streamingEpisodes'];
 }) {
-  const aniZipEps = await getAniZipEpisodes(animeId);
+  const { episodes: aniZipEps } = await mapAniListToEpisodes(animeId, [animeTitle]);
 
   // Se não houver títulos vindos do Ani.zip mas houver títulos da AniList, traduzir em lote para PT-BR
   const fallbackIndices: number[] = [];
@@ -146,4 +149,15 @@ export async function ScreenshotsSection({
   if (!malId) return null;
   const screenshots = await getShikimoriScreenshots(malId);
   return <AnimeScreenshots screenshots={screenshots} animeTitle={animeTitle} />;
+}
+
+export async function SakugaSection({
+  titles,
+  animeTitle,
+}: {
+  titles: Array<string | undefined>;
+  animeTitle: string;
+}) {
+  const clips = await getSakugaClips(titles);
+  return <AnimeSakuga clips={clips} animeTitle={animeTitle} />;
 }

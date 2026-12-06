@@ -1,3 +1,14 @@
+'use client';
+
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Cell,
+} from 'recharts';
 import { BarChart3, Users } from 'lucide-react';
 import type { Anime } from '@/lib/api';
 
@@ -13,22 +24,23 @@ const STATUS_META: Record<string, { label: string; color: string }> = {
   DROPPED: { label: 'Desistiram', color: '#f43f5e' },
 };
 
-function getScoreBarColor(score: number): string {
-  if (score >= 80) return 'bg-emerald-500';
-  if (score >= 60) return 'bg-blue-500';
-  if (score >= 40) return 'bg-amber-500';
-  return 'bg-rose-500';
+function getScoreHexColor(score: number): string {
+  if (score >= 80) return '#10b981';
+  if (score >= 60) return '#3b82f6';
+  if (score >= 40) return '#f59e0b';
+  return '#f43f5e';
 }
 
 export default function AnimeScoreChart({ stats }: AnimeScoreChartProps) {
   if (!stats) return null;
 
   const scores = [...(stats.scoreDistribution || [])].sort((a, b) => a.score - b.score);
-  const statuses = (stats.statusDistribution || []).filter((s) => STATUS_META[s.status] && s.amount > 0);
+  const statuses = (stats.statusDistribution || []).filter(
+    (s) => STATUS_META[s.status] && s.amount > 0
+  );
 
   if (scores.length === 0 && statuses.length === 0) return null;
 
-  const maxScoreAmount = Math.max(...scores.map((s) => s.amount), 1);
   const totalStatusVotes = statuses.reduce((acc, s) => acc + s.amount, 0);
 
   return (
@@ -46,37 +58,50 @@ export default function AnimeScoreChart({ stats }: AnimeScoreChartProps) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {scores.length > 0 && (
           <div className="bg-slate-900/40 border border-white/5 rounded-3xl p-6">
-            <h3 className="text-xs font-black uppercase tracking-widest text-blue-400 mb-6 flex items-center gap-2">
+            <h3 className="text-xs font-black uppercase tracking-widest text-blue-400 mb-4 flex items-center gap-2">
               <BarChart3 className="w-4 h-4" />
               Distribuição de Notas (10 – 100)
             </h3>
 
-            <div className="h-44 flex items-end justify-between gap-2 pt-4">
-              {scores.map((item) => {
-                const heightPct = Math.max(6, Math.round((item.amount / maxScoreAmount) * 100));
-                return (
-                  <div
-                    key={item.score}
-                    className="flex-1 flex flex-col items-center gap-2 group h-full justify-end"
-                    title={`Nota ${item.score}: ${item.amount.toLocaleString('pt-BR')} votos`}
-                  >
-                    <span className="text-[9px] font-bold text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity tabular-nums">
-                      {item.amount >= 1000
-                        ? `${(item.amount / 1000).toFixed(1)}k`
-                        : item.amount}
-                    </span>
-                    <div className="w-full flex items-end justify-center h-28">
-                      <div
-                        className={`w-full max-w-[26px] rounded-t-lg transition-all duration-300 group-hover:brightness-125 ${getScoreBarColor(item.score)}`}
-                        style={{ height: `${heightPct}%` }}
-                      />
-                    </div>
-                    <span className="text-[10px] font-bold text-slate-400 tabular-nums">
-                      {item.score}
-                    </span>
-                  </div>
-                );
-              })}
+            <div className="h-52 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={scores} margin={{ top: 8, right: 4, left: -24, bottom: 0 }}>
+                  <XAxis
+                    dataKey="score"
+                    stroke="#64748b"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <YAxis
+                    stroke="#64748b"
+                    fontSize={10}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v))}
+                  />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+                    contentStyle={{
+                      backgroundColor: '#0f172a',
+                      border: '1px solid rgba(255,255,255,0.1)',
+                      borderRadius: '12px',
+                      fontSize: '12px',
+                      color: '#f8fafc',
+                    }}
+                    formatter={(value) => [
+                      `${Number(value || 0).toLocaleString('pt-BR')} votos`,
+                      'Total',
+                    ]}
+                    labelFormatter={(label) => `Nota ${label}`}
+                  />
+                  <Bar dataKey="amount" radius={[6, 6, 0, 0]} maxBarSize={28}>
+                    {scores.map((entry) => (
+                      <Cell key={entry.score} fill={getScoreHexColor(entry.score)} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           </div>
         )}
@@ -89,7 +114,6 @@ export default function AnimeScoreChart({ stats }: AnimeScoreChartProps) {
                 Status na Comunidade
               </h3>
 
-              {/* Barra segmentada proporcional */}
               <div className="w-full h-4 rounded-full overflow-hidden flex bg-slate-800/80 mb-6">
                 {statuses.map((item) => {
                   const pct = (item.amount / totalStatusVotes) * 100;

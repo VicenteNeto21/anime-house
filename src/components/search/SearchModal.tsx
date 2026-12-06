@@ -2,9 +2,22 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Command } from 'cmdk';
 import { Anime, AniListAPI } from '@/lib/api';
+import {
+  Search,
+  Loader2,
+  ChevronRight,
+  Compass,
+  Camera,
+  Flame,
+  Calendar,
+  Tags,
+  Newspaper,
+  User,
+  X,
+} from 'lucide-react';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -32,6 +45,18 @@ const ANIME_SYNONYMS: Record<string, string> = {
   frieren: 'Sousou no Frieren',
 };
 
+const QUICK_ROUTES = [
+  { href: '/lista', label: 'Catálogo de Animes', icon: Compass },
+  { href: '/buscar-cena', label: 'Buscar por Cena (Print)', icon: Camera },
+  { href: '/lista?sort=POPULARITY_DESC', label: 'Top 100 Populares', icon: Flame },
+  { href: '/calendario', label: 'Calendário Semanal', icon: Calendar },
+  { href: '/generos', label: 'Explorar Gêneros', icon: Tags },
+  { href: '/noticias', label: 'Portal de Notícias', icon: Newspaper },
+  { href: '/perfil', label: 'Minha Biblioteca', icon: User },
+];
+
+const QUICK_GENRES = ['Action', 'Romance', 'Fantasy', 'Comedy', 'Sci-Fi', 'Drama'];
+
 function expandSearchQuery(raw: string): string {
   const normalized = raw.trim().toLowerCase();
   return ANIME_SYNONYMS[normalized] || raw.trim();
@@ -41,13 +66,11 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Anime[]>([]);
   const [loading, setLoading] = useState(false);
-  const [selectedIndex, setSelectedIndex] = useState(-1);
   const router = useRouter();
 
   const handleSearch = useCallback(async (q: string) => {
     if (!q.trim()) {
       setResults([]);
-      setSelectedIndex(-1);
       return;
     }
     setLoading(true);
@@ -55,7 +78,6 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
       const effectiveQuery = expandSearchQuery(q);
       const data = await AniListAPI.search(effectiveQuery);
       setResults(data);
-      setSelectedIndex(-1);
     } catch (error) {
       console.error(error);
     } finally {
@@ -66,138 +88,159 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
   useEffect(() => {
     const timer = setTimeout(() => {
       handleSearch(query);
-    }, 500);
+    }, 400);
     return () => clearTimeout(timer);
   }, [query, handleSearch]);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setSelectedIndex((prev) => (prev < results.length - 1 ? prev + 1 : prev));
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
-      } else if (e.key === 'Enter' && selectedIndex >= 0 && results[selectedIndex]) {
-        e.preventDefault();
-        router.push(`/anime/${results[selectedIndex].id}`);
-        onClose();
-      }
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, results, selectedIndex, router]);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  const navigateTo = (href: string) => {
+    router.push(href);
+    onClose();
+  };
 
   if (!isOpen) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-lg flex items-start justify-center pt-32 px-6"
+      className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-lg flex items-start justify-center pt-20 sm:pt-28 px-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Busca de animes"
+      aria-label="Command Palette e Busca"
     >
-      <div className="w-full max-w-3xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-4 bg-slate-900/80 p-6 rounded-2xl border border-white/10 shadow-2xl">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
-          <input
-            autoFocus
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar animes, títulos ou informações..."
-            className="w-full bg-transparent border-none text-xl focus:ring-0 outline-none text-white placeholder-slate-500"
-            aria-label="Buscar animes por título"
-          />
-          <kbd className="hidden sm:inline-flex px-2 py-1 text-[10px] font-bold text-slate-400 bg-slate-800/80 border border-white/10 rounded-md">
-            ESC
-          </kbd>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-slate-800 rounded-lg transition-all text-slate-400 hover:text-white cursor-pointer"
-            aria-label="Fechar busca"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
-          </button>
-        </div>
-
-        <div className="mt-8 grid gap-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar pb-10">
-          {loading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-5 p-4 bg-slate-900/40 rounded-2xl border border-transparent">
-                <div className="relative w-16 h-24 flex-shrink-0 skeleton rounded-xl"></div>
-                <div className="flex-1 space-y-3">
-                  <div className="h-5 w-3/4 skeleton rounded-md"></div>
-                  <div className="h-3 w-1/2 skeleton rounded-md"></div>
-                  <div className="h-3 w-full skeleton rounded-md mt-2"></div>
-                </div>
-                <div className="w-10 h-10 rounded-full skeleton flex-shrink-0"></div>
-              </div>
-            ))
-          ) : results.length > 0 ? (
-            results.map((anime, index) => (
-              <Link
-                key={anime.id}
-                href={`/anime/${anime.id}`}
-                onClick={onClose}
-                className={`flex items-center gap-5 p-4 rounded-2xl border transition-all group cursor-pointer ${selectedIndex === index ? 'bg-slate-900/80 border-blue-500/50' : 'bg-slate-900/40 border-transparent hover:border-blue-500/50 hover:bg-slate-900/80'
-                  }`}
+      <div className="w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
+        <Command
+          shouldFilter={false}
+          className="bg-slate-900 border border-white/10 rounded-2xl overflow-hidden"
+        >
+          {/* Input Header */}
+          <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">
+            {loading ? (
+              <Loader2 className="w-5 h-5 text-blue-500 animate-spin shrink-0" />
+            ) : (
+              <Search className="w-5 h-5 text-blue-500 shrink-0" />
+            )}
+            <Command.Input
+              autoFocus
+              value={query}
+              onValueChange={setQuery}
+              placeholder="Buscar animes, apelidos (ex: snk, jjk) ou navegar..."
+              className="w-full bg-transparent border-none text-sm sm:text-base text-white placeholder:text-slate-500 focus:outline-none"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Limpar busca"
+                className="p-1 text-slate-400 hover:text-white cursor-pointer"
               >
-                <div className="relative w-16 h-24 flex-shrink-0">
-                  <Image
-                    src={anime.poster}
-                    alt={anime.title}
-                    fill
-                    className="object-cover rounded-xl"
-                    sizes="64px"
-                  />
-                </div>
-                <div className="flex-1">
-                  <h4 className="font-bold text-lg text-white group-hover:text-blue-400 transition-colors line-clamp-1">{anime.title}</h4>
-                  <p className="text-[10px] text-blue-500 font-black uppercase tracking-widest">{anime.format} • {anime.year} • {anime.episodes} EPS</p>
-                  <p className="text-sm text-slate-400 line-clamp-2 mt-2 font-medium">
-                    {anime.description?.replace(/<[^>]*>?/gm, '') || 'Sem descrição.'}
-                  </p>
+                <X className="w-4 h-4" />
+              </button>
+            )}
+            <kbd className="hidden sm:inline-flex px-2 py-0.5 text-[10px] font-bold text-slate-400 bg-slate-800 border border-white/10 rounded-md">
+              ESC
+            </kbd>
+          </div>
 
+          <Command.List className="max-h-[62vh] overflow-y-auto p-3 space-y-4">
+            {query.trim() && !loading && results.length === 0 && (
+              <Command.Empty className="py-10 text-center text-sm text-slate-500">
+                Nenhum anime encontrado para &ldquo;{query}&rdquo;.
+              </Command.Empty>
+            )}
+
+            {/* Anime Search Results */}
+            {results.length > 0 && (
+              <Command.Group
+                heading="Animes Encontrados"
+                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-2 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-black [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-slate-500"
+              >
+                <div className="space-y-1.5">
+                  {results.map((anime) => (
+                    <Command.Item
+                      key={anime.id}
+                      value={String(anime.id)}
+                      onSelect={() => navigateTo(`/anime/${anime.id}`)}
+                      className="flex items-center gap-3.5 p-2.5 rounded-xl border border-transparent data-[selected=true]:bg-slate-800/80 data-[selected=true]:border-blue-500/40 hover:bg-slate-800/70 transition-colors cursor-pointer"
+                    >
+                      <div className="relative w-11 h-16 shrink-0 rounded-lg overflow-hidden bg-slate-800">
+                        <Image
+                          src={anime.poster}
+                          alt={anime.title}
+                          fill
+                          sizes="44px"
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-bold text-white truncate">{anime.title}</p>
+                        <p className="text-[10px] font-black uppercase tracking-wider text-blue-400 mt-0.5">
+                          {anime.format} • {anime.year} • {anime.episodes} EPS
+                        </p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
+                    </Command.Item>
+                  ))}
                 </div>
-                <div className="w-10 h-10 rounded-full bg-slate-900 flex items-center justify-center group-hover:bg-blue-600 transition-colors flex-shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
-                </div>
-              </Link>
-            ))
-          ) : query && !loading ? (
-            <p className="text-center text-slate-500 py-10">Nenhum resultado encontrado para &ldquo;{query}&rdquo;</p>
-          ) : !query && (
-            <div className="bg-slate-900/50 border border-white/5 rounded-2xl p-5">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4">
-                Atalhos Rápidos
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {[
-                  { href: '/lista', label: 'Catálogo de Animes' },
-                  { href: '/buscar-cena', label: 'Buscar por Cena (Print)' },
-                  { href: '/lista?sort=POPULARITY_DESC', label: 'Top 100 Populares' },
-                  { href: '/calendario', label: 'Calendário Semanal' },
-                  { href: '/generos', label: 'Explorar Gêneros' },
-                  { href: '/noticias', label: 'Portal de Notícias' },
-                  { href: '/perfil', label: 'Minha Biblioteca' },
-                ].map((shortcut) => (
-                  <Link
-                    key={shortcut.href}
-                    href={shortcut.href}
-                    onClick={onClose}
-                    className="px-4 py-3 rounded-xl bg-white/[0.03] hover:bg-blue-600/15 border border-white/5 hover:border-blue-500/30 text-xs font-bold text-slate-300 hover:text-white transition-all"
-                  >
-                    {shortcut.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+              </Command.Group>
+            )}
+
+            {/* Quick Navigation */}
+            {!query.trim() && (
+              <>
+                <Command.Group
+                  heading="Atalhos Rápidos"
+                  className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-2 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-black [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-slate-500"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {QUICK_ROUTES.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Command.Item
+                          key={item.href}
+                          value={item.label}
+                          onSelect={() => navigateTo(item.href)}
+                          className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/[0.02] border border-white/5 data-[selected=true]:bg-blue-600/15 data-[selected=true]:border-blue-500/40 hover:bg-white/5 text-xs font-bold text-slate-200 cursor-pointer transition-colors"
+                        >
+                          <Icon className="w-4 h-4 text-blue-400 shrink-0" />
+                          <span>{item.label}</span>
+                        </Command.Item>
+                      );
+                    })}
+                  </div>
+                </Command.Group>
+
+                <Command.Group
+                  heading="Explorar Gêneros"
+                  className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-2 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-black [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-slate-500"
+                >
+                  <div className="flex flex-wrap gap-1.5 px-1">
+                    {QUICK_GENRES.map((genre) => (
+                      <Command.Item
+                        key={genre}
+                        value={genre}
+                        onSelect={() =>
+                          navigateTo(`/lista?genre=${encodeURIComponent(genre)}`)
+                        }
+                        className="px-3 py-1.5 rounded-lg bg-slate-800/80 border border-white/5 data-[selected=true]:bg-blue-600 data-[selected=true]:text-white hover:bg-slate-700 text-xs font-semibold text-slate-300 cursor-pointer transition-colors"
+                      >
+                        {genre}
+                      </Command.Item>
+                    ))}
+                  </div>
+                </Command.Group>
+              </>
+            )}
+          </Command.List>
+        </Command>
       </div>
     </div>
   );

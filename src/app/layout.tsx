@@ -8,6 +8,8 @@ export const viewport: Viewport = {
 };
 import { Archivo_Black, Sora } from "next/font/google";
 import { Toaster } from "sonner";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -71,6 +73,8 @@ export default function RootLayout({
             <Footer />
             <CookieConsent />
             <Toaster theme="dark" position="bottom-right" richColors closeButton />
+            <Analytics />
+            <SpeedInsights />
           </LibraryProvider>
         </Providers>
       </body>

@@ -12,6 +12,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import Pagination from '@/components/ui/Pagination';
 import ActivityHeatmap, { type ActivityHistoryItem } from '@/components/profile/ActivityHeatmap';
 import ProfileAchievements from '@/components/profile/ProfileAchievements';
+import { ProfileBarChart } from '@/components/profile/ProfileCharts';
 import {
   Tv,
   Film,
@@ -813,65 +814,34 @@ export default function ProfilePage() {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Gêneros Favoritos */}
+              {/* Gêneros Favoritos (Recharts) */}
               <div className="bg-slate-900/40 border border-white/5 rounded-3xl p-6">
-                <h2 className="text-xs font-black uppercase tracking-widest text-blue-400 mb-5">
+                <h2 className="text-xs font-black uppercase tracking-widest text-blue-400 mb-4">
                   DNA de Gêneros
                 </h2>
-                <div className="space-y-3.5">
-                  {(stats?.genres || []).slice(0, 6).map((g) => {
-                    const info = GENRE_MAP[g.genre] || { label: g.genre, color: 'bg-blue-500' };
-                    const max = stats?.genres?.[0]?.count || 1;
-                    return (
-                      <div key={g.genre}>
-                        <div className="flex justify-between text-xs mb-1">
-                          <span className="font-bold text-slate-200">{info.label}</span>
-                          <span className="text-slate-400">{g.count}</span>
-                        </div>
-                        <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full ${info.color} rounded-full`}
-                            style={{ width: `${Math.round((g.count / max) * 100)}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {(!stats?.genres || stats.genres.length === 0) && (
-                    <p className="text-xs text-slate-400">Sem dados de gêneros ainda.</p>
-                  )}
-                </div>
+                <ProfileBarChart
+                  data={(stats?.genres || []).slice(0, 6).map((g) => ({
+                    name: GENRE_MAP[g.genre]?.label || g.genre,
+                    count: g.count,
+                  }))}
+                  defaultColor="#3b82f6"
+                  emptyText="Sem dados de gêneros ainda."
+                />
               </div>
 
-              {/* Estúdios Mais Assistidos */}
+              {/* Estúdios Mais Assistidos (Recharts) */}
               <div className="bg-slate-900/40 border border-white/5 rounded-3xl p-6">
-                <h2 className="text-xs font-black uppercase tracking-widest text-emerald-400 mb-5">
+                <h2 className="text-xs font-black uppercase tracking-widest text-emerald-400 mb-4">
                   Estúdios Mais Assistidos
                 </h2>
-                <div className="space-y-3.5">
-                  {(stats?.studios || []).slice(0, 6).map((st, idx) => {
-                    const max = stats?.studios?.[0]?.count || 1;
-                    return (
-                      <div key={idx}>
-                        <div className="flex justify-between text-xs mb-1">
-                          <span className="font-bold text-slate-200 truncate">
-                            {st.studio?.name || 'Estúdio'}
-                          </span>
-                          <span className="text-slate-400">{st.count}</span>
-                        </div>
-                        <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-emerald-500 rounded-full"
-                            style={{ width: `${Math.round((st.count / max) * 100)}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {(!stats?.studios || stats.studios.length === 0) && (
-                    <p className="text-xs text-slate-400">Sem dados de estúdios ainda.</p>
-                  )}
-                </div>
+                <ProfileBarChart
+                  data={(stats?.studios || []).slice(0, 6).map((st) => ({
+                    name: st.studio?.name || 'Estúdio',
+                    count: st.count,
+                  }))}
+                  defaultColor="#10b981"
+                  emptyText="Sem dados de estúdios ainda."
+                />
               </div>
 
               {/* Suas Notas Atribuídas */}

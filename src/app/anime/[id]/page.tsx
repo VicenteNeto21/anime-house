@@ -14,12 +14,14 @@ import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import AdBanner from '@/components/ads/AdBanner';
 import AnimeScoreChart from '@/components/anime/AnimeScoreChart';
 import AnimeAdaptationCard from '@/components/anime/AnimeAdaptationCard';
+import CommentsSection from '@/components/comments/CommentsSection';
 import {
   AdaptationSection,
   EpisodesSection,
   ExtraSectionSkeleton,
   FillerGuideSection,
   MultiSourceSection,
+  SakugaSection,
   ScreenshotsSection,
   ThemesSection,
 } from '@/components/anime/AnimeExtraSections';
@@ -772,6 +774,16 @@ export default async function AnimeDetailsPage({
             <Suspense fallback={<ExtraSectionSkeleton title="Galeria de Cenas" />}>
               <ScreenshotsSection malId={anime.malId} animeTitle={anime.title} />
             </Suspense>
+
+            <Suspense fallback={<ExtraSectionSkeleton title="Destaques de Animação" />}>
+              <SakugaSection
+                titles={[anime.titleRomaji, anime.titleEnglish, anime.title]}
+                animeTitle={anime.title}
+              />
+            </Suspense>
+
+            {/* Comentários via Giscus */}
+            <CommentsSection term={`anime-${anime.id}`} title="Comentários do Anime" />
 
             {/* 8. Recomendações (reutiliza AnimeCard padrão) */}
             {anime.recommendations && anime.recommendations.length > 0 && (

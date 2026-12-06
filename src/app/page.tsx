@@ -7,6 +7,7 @@ import { AniListAPI } from '@/lib/api';
 import AnimeCard from '@/components/anime/AnimeCard';
 import NewsSection from '@/components/anime/NewsSection';
 import AdBanner from '@/components/ads/AdBanner';
+import QuoteOfTheDay from '@/components/home/QuoteOfTheDay';
 import { ADSENSE_SLOTS } from '@/lib/adsense';
 
 export const revalidate = 3600; // Cache ISR por 1 hora para TTFB ultra-rápido no Edge CDN
@@ -81,6 +82,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
 
         <Suspense fallback={<SectionSkeleton />}>
           <TopRanking />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <QuoteOfTheDay />
         </Suspense>
 
         <div className="container mx-auto px-4 lg:px-8">
