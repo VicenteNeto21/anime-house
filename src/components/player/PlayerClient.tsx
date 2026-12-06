@@ -17,6 +17,8 @@ import { AniSkipAPI, SkipTime } from '@/lib/aniskip';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import TorrentModal from '@/components/player/TorrentModal';
 import PlayerControlsBar from '@/components/player/PlayerControlsBar';
+import CloudflareDnsBanner from '@/components/player/CloudflareDnsBanner';
+import EpisodeReactions from '@/components/player/EpisodeReactions';
 import EpisodeSidebar from '@/components/player/EpisodeSidebar';
 import NextEpisodeCountdown from '@/components/player/NextEpisodeCountdown';
 import ReportEpisodeModal from '@/components/player/ReportEpisodeModal';
@@ -32,6 +34,9 @@ import {
   ExternalLink,
   ChevronDown,
   VideoOff,
+  Eye,
+  EyeOff,
+  FastForward,
 } from 'lucide-react';
 
 const ArtVideoPlayer = dynamic(() => import('@/components/player/ArtVideoPlayer'), {
@@ -81,6 +86,20 @@ const BEST_PLAYER_ORDER = [
   'maximaimg',
 ];
 
+function formatSkipTime(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+
+function getSkipLabel(skipType: string): string {
+  if (skipType === 'op' || skipType === 'mixed-op') return 'Abertura (OP)';
+  if (skipType === 'ed' || skipType === 'mixed-ed') return 'Encerramento (ED)';
+  if (skipType === 'recap') return 'Resumo';
+  return 'Pular';
+}
+
 export interface PlayerClientProps {
   id: string;
   slug: string;
@@ -90,6 +109,8 @@ export interface PlayerClientProps {
   initialImdbId: string | null;
   initialSeason: number;
   initialAniskip: SkipTime[];
+  episodeStatus?: 'canon' | 'filler' | 'recap' | null;
+  episodeSynopsis?: string | null;
 }
 
 export default function PlayerClient({
@@ -101,6 +122,8 @@ export default function PlayerClient({
   initialImdbId,
   initialSeason,
   initialAniskip,
+  episodeStatus = null,
+  episodeSynopsis = null,
 }: PlayerClientProps) {
   const router = useRouter();
   const [anime, setAnime] = useState<Anime>(initialAnime);
@@ -110,14 +133,18 @@ export default function PlayerClient({
 
   const preferredAudio = usePlayerStore((s) => s.preferredAudio);
   const preferredServer = usePlayerStore((s) => s.preferredServer);
+  const lastServerByAnime = usePlayerStore((s) => s.lastServerByAnime);
+  const setAnimeServer = usePlayerStore((s) => s.setAnimeServer);
   const isTheaterMode = usePlayerStore((s) => s.isTheaterMode);
   const setIsTheaterMode = usePlayerStore((s) => s.setTheaterMode);
   const sidebarOpen = usePlayerStore((s) => s.sidebarOpen);
   const setSidebarOpen = usePlayerStore((s) => s.setSidebarOpen);
 
+  const rememberedServer = lastServerByAnime[String(initialAnime.id)];
   const [activeSource, setActiveSource] = useState<string>(
-    preferredServer === 'auto' ? 'streambetter' : preferredServer
+    rememberedServer || (preferredServer === 'auto' ? 'streambetter' : preferredServer)
   );
+  const [showSynopsis, setShowSynopsis] = useState(false);
   const [audio, setAudio] = useState<AudioOption>(preferredAudio);
   const [showServerMenu, setShowServerMenu] = useState(false);
   const [iframeKey, setIframeKey] = useState(0);
@@ -133,7 +160,15 @@ export default function PlayerClient({
 
   useEffect(() => {
     triedBestPlayersRef.current.clear();
+    setShowSynopsis(false);
   }, [id, currentEp]);
+
+  useEffect(() => {
+    const saved = lastServerByAnime[String(initialAnime.id)];
+    if (saved && saved !== 'webtor') {
+      setActiveSource(saved);
+    }
+  }, [initialAnime.id, lastServerByAnime]);
 
   // 1. Enriquecer títulos e thumbnails dos episódios sem bloquear o player
   useEffect(() => {
@@ -387,6 +422,9 @@ export default function PlayerClient({
     const source = displaySources.find((s) => s.id === sourceId);
     if (!source) return;
     setActiveSource(sourceId);
+    if (sourceId !== 'webtor') {
+      setAnimeServer(anime.id, sourceId);
+    }
     setShowServerMenu(false);
     setIframeKey((prev) => prev + 1);
   };
@@ -418,6 +456,7 @@ export default function PlayerClient({
               if (data.available) {
                 triedBestPlayersRef.current.add(embedPlaySource.id);
                 setActiveSource(embedPlaySource.id);
+                setAnimeServer(anime.id, embedPlaySource.id);
                 setShowServerMenu(false);
                 setIframeKey((prev) => prev + 1);
                 toast.success(`Abrindo no melhor player: ${embedPlaySource.name}`);
@@ -444,6 +483,7 @@ export default function PlayerClient({
       if (nextBest && nextBest.id !== currentId) {
         triedBestPlayersRef.current.add(nextBest.id);
         setActiveSource(nextBest.id);
+        setAnimeServer(anime.id, nextBest.id);
         setShowServerMenu(false);
         setIframeKey((prev) => prev + 1);
         toast.info(`Alternado para: ${nextBest.name}`);
@@ -489,6 +529,12 @@ export default function PlayerClient({
           isTheaterMode ? 'max-w-full px-2 lg:px-4' : ''
         }`}
       >
+        {!isTheaterMode && (
+          <div className="mb-4">
+            <CloudflareDnsBanner />
+          </div>
+        )}
+
         {!isTheaterMode && (
           <Breadcrumbs
             items={[
@@ -642,14 +688,68 @@ export default function PlayerClient({
                     </Link>
                   </div>
 
-                  <p className="text-sm text-slate-300 font-medium mb-3">
-                    <span className="text-blue-500 font-black">
-                      EP {currentEp.toString().padStart(2, '0')}
-                    </span>
-                    {epTitle !== `Episódio ${currentEp}` && (
-                      <span className="text-slate-400"> — {epTitle}</span>
+                  <div className="flex flex-wrap items-center gap-2 mb-3">
+                    <p className="text-sm text-slate-300 font-medium">
+                      <span className="text-blue-500 font-black">
+                        EP {currentEp.toString().padStart(2, '0')}
+                      </span>
+                      {epTitle !== `Episódio ${currentEp}` && (
+                        <span className="text-slate-400"> — {epTitle}</span>
+                      )}
+                    </p>
+
+                    {episodeStatus && (
+                      <span
+                        className={`px-2 py-0.5 rounded-md border text-[9px] font-black uppercase tracking-wider ${
+                          episodeStatus === 'filler'
+                            ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                            : episodeStatus === 'recap'
+                              ? 'bg-slate-700/60 border-slate-500/30 text-slate-300'
+                              : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                        }`}
+                      >
+                        {episodeStatus === 'filler'
+                          ? 'Filler'
+                          : episodeStatus === 'recap'
+                            ? 'Recap'
+                            : 'Canon'}
+                      </span>
                     )}
-                  </p>
+
+                    {episodeSynopsis && (
+                      <button
+                        type="button"
+                        onClick={() => setShowSynopsis((prev) => !prev)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-800/80 hover:bg-slate-700 border border-white/10 text-[10px] font-bold text-slate-300 hover:text-white transition-colors cursor-pointer"
+                      >
+                        {showSynopsis ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                        {showSynopsis ? 'Ocultar sinopse' : 'Revelar sinopse do episódio'}
+                      </button>
+                    )}
+                  </div>
+
+                  {episodeSynopsis && showSynopsis && (
+                    <p className="text-xs text-slate-300/90 leading-relaxed bg-slate-950/60 border border-white/5 rounded-xl p-3 mb-3">
+                      {episodeSynopsis}
+                    </p>
+                  )}
+
+                  {aniskip.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 mb-3">
+                      {aniskip.map((skip) => (
+                        <span
+                          key={skip.skipId}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-[10px] font-bold"
+                        >
+                          <FastForward className="w-3 h-3" />
+                          <span>
+                            {getSkipLabel(skip.skipType)}: {formatSkipTime(skip.interval.startTime)} –{' '}
+                            {formatSkipTime(skip.interval.endTime)}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
                     {anime.format && (
@@ -704,6 +804,50 @@ export default function PlayerClient({
                 </div>
               </div>
             </div>
+
+            <EpisodeReactions animeId={anime.id} episode={currentEp} />
+
+            {currentEp >= totalEps &&
+              anime.adaptations &&
+              anime.adaptations.length > 0 && (
+                <div className="bg-slate-900/40 border border-indigo-500/20 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center flex-shrink-0 text-indigo-300">
+                      <BookOpen className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-indigo-300">
+                        Último episódio disponível • Continue no Mangá
+                      </p>
+                      <p className="text-xs sm:text-sm font-bold text-white truncate">
+                        {anime.adaptations[0].title}
+                        {anime.adaptations[0].chapters
+                          ? ` (${anime.adaptations[0].chapters} capítulos)`
+                          : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <a
+                      href={`https://mangadex.org/search?q=${encodeURIComponent(anime.adaptations[0].title)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-black uppercase tracking-wider transition-colors"
+                    >
+                      Ler no MangaDex
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                    <a
+                      href={`https://anilist.co/manga/${anime.adaptations[0].id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-white/10 text-slate-200 text-[11px] font-bold transition-colors"
+                    >
+                      AniList
+                    </a>
+                  </div>
+                </div>
+              )}
 
             <AdBanner slot={ADSENSE_SLOTS.playerBelow} format="horizontal" />
 

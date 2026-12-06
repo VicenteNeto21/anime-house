@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AniListAPI } from '@/lib/api';
 import { AniSkipAPI } from '@/lib/aniskip';
+import { getAnimeEpisodeGuide } from '@/lib/jikan';
 import { getAnimeMapping } from '@/lib/server/anime-mapping';
+import { getEpisodeSynopsis } from '@/lib/server/episode-synopsis';
 import PlayerClient from '@/components/player/PlayerClient';
 
 export const revalidate = 3600;
@@ -49,9 +51,21 @@ export default async function PlayerPage({ params }: PlayerRouteParams) {
     notFound();
   }
 
-  const initialAniskip = anime.malId
-    ? await AniSkipAPI.getSkipTimes(anime.malId, currentEp).catch(() => [])
-    : [];
+  const [initialAniskip, episodeGuide, episodeSynopsis] = await Promise.all([
+    anime.malId ? AniSkipAPI.getSkipTimes(anime.malId, currentEp).catch(() => []) : Promise.resolve([]),
+    anime.malId ? getAnimeEpisodeGuide(anime.malId).catch(() => null) : Promise.resolve(null),
+    getEpisodeSynopsis(animeIdNum, currentEp, mapping?.tmdbId, mapping?.season ?? 1).catch(() => null),
+  ]);
+
+  const episodeStatus: 'canon' | 'filler' | 'recap' | null = episodeGuide
+    ? episodeGuide.fillerEpisodes.includes(currentEp)
+      ? 'filler'
+      : episodeGuide.recapEpisodes.includes(currentEp)
+        ? 'recap'
+        : episodeGuide.totalAnalyzed >= currentEp
+          ? 'canon'
+          : null
+    : null;
 
   return (
     <PlayerClient
@@ -63,6 +77,8 @@ export default async function PlayerPage({ params }: PlayerRouteParams) {
       initialImdbId={mapping?.imdbId ?? null}
       initialSeason={mapping?.season ?? 1}
       initialAniskip={initialAniskip}
+      episodeStatus={episodeStatus}
+      episodeSynopsis={episodeSynopsis}
     />
   );
 }
