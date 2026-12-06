@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Magnet, 
@@ -90,58 +91,55 @@ interface TorrentModalProps {
 
 export default function TorrentModal({ isOpen, onClose, defaultQuery, onSelectMagnet, animeTitles, currentEp }: TorrentModalProps) {
   const [query, setQuery] = useState('');
+  const [submittedQuery, setSubmittedQuery] = useState('');
   const [audioType, setAudioType] = useState<'RAW' | 'DUB' | 'MULTI'>('RAW');
-  const [results, setResults] = useState<TorrentResult[]>([]);
   const [sourceFilter, setSourceFilter] = useState<string>('ALL');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
 
-  const searchNyaa = async (searchQuery: string) => {
-    if (!searchQuery.trim()) return;
-    
-    setLoading(true);
-    setError('');
-    
-    try {
+  const {
+    data: results = [],
+    isFetching: loading,
+    error: queryError,
+  } = useQuery<TorrentResult[]>({
+    queryKey: ['torrent-search', submittedQuery, audioType],
+    enabled: isOpen && Boolean(submittedQuery.trim()),
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const searchQuery = submittedQuery.trim();
       // RAW/LEG usa categoria 1_2 (English-translated), DUB e MULTI usam 1_0 (Todos) pois podem estar em RAW ou Non-English
       const searchCategory = audioType === 'RAW' ? '1_2' : '1_0';
-      
+
       let queries = [searchQuery];
       if (audioType === 'DUB' && !searchQuery.toLowerCase().match(/(dublado|pt-br)/)) {
-        queries = [
-          `${searchQuery} PT-BR`,
-          `${searchQuery} Dublado`
-        ];
+        queries = [`${searchQuery} PT-BR`, `${searchQuery} Dublado`];
       } else if (audioType === 'MULTI' && !searchQuery.toLowerCase().match(/(multi-audio|dual-audio|multi)/)) {
         queries = [
           `${searchQuery} Dual-Audio`,
           `${searchQuery} Multi-Audio`,
-          `${searchQuery} MULTi`
+          `${searchQuery} MULTi`,
         ];
       }
 
       const fetchPromises: Promise<any>[] = [];
-      queries.forEach(q => {
-        fetchPromises.push(fetch(`/api/nyaa?q=${encodeURIComponent(q)}&c=${searchCategory}`).then(r => r.json()));
-        fetchPromises.push(fetch(`/api/animetosho?q=${encodeURIComponent(q)}`).then(r => r.json()));
-        fetchPromises.push(fetch(`/api/nekobt?q=${encodeURIComponent(q)}`).then(r => r.json()));
-        fetchPromises.push(fetch(`/api/tokyotoshokan?q=${encodeURIComponent(q)}`).then(r => r.json()));
-        fetchPromises.push(fetch(`/api/piratebay?q=${encodeURIComponent(q)}`).then(r => r.json()));
+      queries.forEach((q) => {
+        fetchPromises.push(fetch(`/api/nyaa?q=${encodeURIComponent(q)}&c=${searchCategory}`).then((r) => r.json()));
+        fetchPromises.push(fetch(`/api/animetosho?q=${encodeURIComponent(q)}`).then((r) => r.json()));
+        fetchPromises.push(fetch(`/api/nekobt?q=${encodeURIComponent(q)}`).then((r) => r.json()));
+        fetchPromises.push(fetch(`/api/tokyotoshokan?q=${encodeURIComponent(q)}`).then((r) => r.json()));
+        fetchPromises.push(fetch(`/api/piratebay?q=${encodeURIComponent(q)}`).then((r) => r.json()));
       });
 
       const allResponses = await Promise.all(fetchPromises);
-      
+
       let combinedResults: TorrentResult[] = [];
       let hasError = false;
       let errorMessage = '';
 
-      allResponses.forEach(data => {
+      allResponses.forEach((data) => {
         if (data.error) {
           hasError = true;
           errorMessage = data.error;
         }
         if (data.results) {
-          // Fallback para title parsing se a API não retornar
           const enrichedResults = data.results.map((r: TorrentResult) => {
             if (!r.audio || !r.subs) {
               const { audio, subs } = parseLanguagesFromTitle(r.title);
@@ -158,26 +156,25 @@ export default function TorrentModal({ isOpen, onClose, defaultQuery, onSelectMa
         throw new Error(errorMessage || 'Erro ao buscar no Nyaa');
       }
 
-      // Remover duplicatas baseadas no magnet link
       const uniqueResults = Array.from(
-        new Map(combinedResults.map(item => [item.magnet, item])).values()
+        new Map(combinedResults.map((item) => [item.magnet, item])).values()
       );
-
-      // Ordenar por seeders (maior para menor)
       uniqueResults.sort((a, b) => b.seeders - a.seeders);
+      return uniqueResults;
+    },
+  });
 
-      setResults(uniqueResults);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+  const error = queryError instanceof Error ? queryError.message : '';
+
+  const searchNyaa = (searchQuery: string) => {
+    if (!searchQuery.trim()) return;
+    setSubmittedQuery(searchQuery.trim());
   };
 
   useEffect(() => {
     if (isOpen && defaultQuery) {
       setQuery(defaultQuery);
-      searchNyaa(defaultQuery);
+      setSubmittedQuery(defaultQuery.trim());
     }
   }, [isOpen, defaultQuery]);
 

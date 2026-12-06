@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Artplayer from 'artplayer';
 import Hls from 'hls.js';
 import { SkipTime } from '@/lib/aniskip';
+import AssSubtitleOverlay from './AssSubtitleOverlay';
 
 export interface ArtVideoPlayerProps {
   url: string;
@@ -11,6 +12,7 @@ export interface ArtVideoPlayerProps {
   poster?: string;
   onEnded?: () => void;
   aniskip?: SkipTime[];
+  assSubtitleUrl?: string;
   autoPlay?: boolean;
   className?: string;
 }
@@ -21,11 +23,13 @@ export default function ArtVideoPlayer({
   poster,
   onEnded,
   aniskip,
+  assSubtitleUrl,
   autoPlay = false,
   className = '',
 }: ArtVideoPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<Artplayer | null>(null);
+  const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
   const wakeLockRef = useRef<any>(null);
   const onEndedRef = useRef(onEnded);
   const aniskipRef = useRef<SkipTime[] | undefined>(aniskip);
@@ -302,7 +306,12 @@ export default function ArtVideoPlayer({
       }
     });
 
+    art.on('ready', () => {
+      setVideoEl(art.video);
+    });
+
     return () => {
+      setVideoEl(null);
       releaseWakeLock();
       if (art && art.destroy) {
         art.destroy(false);
@@ -315,6 +324,11 @@ export default function ArtVideoPlayer({
     <div className={`relative w-full h-full bg-black ${className}`}>
       {/* Artplayer mount node */}
       <div ref={containerRef} className="w-full h-full" />
+      <AssSubtitleOverlay
+        videoElement={videoEl}
+        containerElement={containerRef.current}
+        subtitleUrl={assSubtitleUrl}
+      />
     </div>
   );
 }

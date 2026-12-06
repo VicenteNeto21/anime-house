@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import { useHotkeys } from 'react-hotkeys-hook';
 import SearchModal from '@/components/search/SearchModal';
 import { ButtonLink } from '@/components/ui/Button';
 import { useSession, signOut } from 'next-auth/react';
+import { useChristmasTheme } from '@/hooks/useChristmasTheme';
 import {
   Search,
   User,
@@ -32,6 +34,7 @@ export default function Navbar() {
   const pathname = usePathname();
 
   const { data: session, status } = useSession();
+  const { isActive: isChristmas } = useChristmasTheme();
 
   const user = session?.user
     ? {
@@ -41,16 +44,11 @@ export default function Navbar() {
       }
     : null;
 
-  useEffect(() => {
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setIsSearchOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, []);
+  useHotkeys(
+    'mod+k',
+    () => setIsSearchOpen((prev) => !prev),
+    { preventDefault: true, enableOnFormTags: true }
+  );
 
   const handleLogout = async () => {
     await signOut({ callbackUrl: '/' });
@@ -93,12 +91,46 @@ export default function Navbar() {
 
   return (
     <>
-      <nav className="fixed top-0 left-0 right-0 z-[100] bg-[#0a0f1c]/90 backdrop-blur-md border-b border-white/5 pt-[env(safe-area-inset-top)]">
+      <nav
+        className={`fixed top-0 left-0 right-0 z-[100] bg-[#0a0f1c]/90 backdrop-blur-md border-b pt-[env(safe-area-inset-top)] transition-colors ${
+          isChristmas ? 'border-emerald-500/25' : 'border-white/5'
+        }`}
+      >
         <div className="container mx-auto h-16 flex items-center justify-between px-4 lg:px-8">
           <div className="flex items-center gap-10">
-            <Link href="/" className="flex items-center gap-1.5 group">
-              <span className="font-display text-xl md:text-2xl font-black uppercase text-white">ANIME</span>
-              <span className="font-display text-xl md:text-2xl font-black uppercase text-[#3b82f6] group-hover:text-blue-400 transition-colors">HOUSE</span>
+            <Link href="/" className="relative flex items-center gap-1.5 group">
+              <span className="relative inline-block font-display text-xl md:text-2xl font-black uppercase text-white leading-none">
+                {isChristmas && (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 32 24"
+                    className="pointer-events-none absolute -top-[11px] -left-[2px] md:-top-[13px] md:-left-[1px] w-5 h-4 md:w-6 md:h-[19px] -rotate-6 drop-shadow"
+                    fill="none"
+                  >
+                    <path
+                      d="M4 17C5 9 11 3 18 4.5C22.5 5.5 25.5 8.5 26 11L21 17H4Z"
+                      fill="#ef4444"
+                    />
+                    <circle cx="26.5" cy="11.5" r="3" fill="#ffffff" />
+                    <rect x="2.5" y="15.5" width="20" height="4.5" rx="2.25" fill="#ffffff" />
+                  </svg>
+                )}
+                ANIME
+              </span>
+              <span
+                className={`font-display text-xl md:text-2xl font-black uppercase leading-none transition-colors ${
+                  isChristmas
+                    ? 'text-red-400 group-hover:text-emerald-400'
+                    : 'text-[#3b82f6] group-hover:text-blue-400'
+                }`}
+              >
+                HOUSE
+              </span>
+              {isChristmas && (
+                <span className="hidden sm:inline-flex items-center px-2 py-0.5 ml-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[9px] font-black uppercase tracking-widest text-emerald-300">
+                  Natal
+                </span>
+              )}
             </Link>
 
             <div className="hidden lg:flex items-center gap-6 text-[11px] font-black uppercase tracking-widest text-slate-400">
@@ -106,7 +138,13 @@ export default function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`transition-colors ${pathname === link.href ? 'text-[#3b82f6]' : 'hover:text-white'}`}
+                  className={`transition-colors ${
+                    pathname === link.href
+                      ? isChristmas
+                        ? 'text-emerald-400'
+                        : 'text-[#3b82f6]'
+                      : 'hover:text-white'
+                  }`}
                 >
                   {link.label}
                 </Link>

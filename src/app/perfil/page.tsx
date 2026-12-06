@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import Fuse from 'fuse.js';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -438,6 +439,21 @@ export default function ProfilePage() {
     await signOut({ callbackUrl: '/' });
   };
 
+  const rawTabEntries = useMemo(
+    () => animeList.find((l) => l.status === activeTab)?.entries || [],
+    [animeList, activeTab]
+  );
+
+  const fuse = useMemo(
+    () =>
+      new Fuse(rawTabEntries, {
+        keys: ['media.title.romaji', 'media.title.english'],
+        threshold: 0.38,
+        ignoreLocation: true,
+      }),
+    [rawTabEntries]
+  );
+
   if (loading) {
     return (
       <main className="min-h-screen bg-slate-950 pt-24 pb-20">
@@ -477,14 +493,9 @@ export default function ProfilePage() {
     );
   }
 
-  const rawTabEntries = animeList.find((l) => l.status === activeTab)?.entries || [];
-  const normalizedQuery = libraryQuery.trim().toLowerCase();
-  const fullList = normalizedQuery
-    ? rawTabEntries.filter((entry) => {
-        const romaji = entry.media.title.romaji?.toLowerCase() || '';
-        const english = entry.media.title.english?.toLowerCase() || '';
-        return romaji.includes(normalizedQuery) || english.includes(normalizedQuery);
-      })
+  const trimmedQuery = libraryQuery.trim();
+  const fullList = trimmedQuery
+    ? fuse.search(trimmedQuery).map((r) => r.item)
     : rawTabEntries;
   const totalPages = Math.max(1, Math.ceil(fullList.length / itemsPerPage));
   const currentList = fullList.slice(

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState, useEffect, useRef } from 'react';
+import useEmblaCarousel from 'embla-carousel-react';
 import { WatchHistory, HistoryItem } from '@/lib/history';
 import { AniListAPI } from '@/lib/api';
 import Image from 'next/image';
@@ -216,7 +217,11 @@ export default function ContinueWatching() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    align: 'start',
+    dragFree: true,
+    containScroll: 'trimSnaps',
+  });
   const historyRef = useRef<HistoryItem[]>([]);
   const loadingRef = useRef(false);
 
@@ -311,10 +316,11 @@ export default function ContinueWatching() {
   }, [loadHistory]);
 
   const scroll = (direction: 'left' | 'right') => {
-    if (scrollRef.current) {
-      const { scrollLeft, clientWidth } = scrollRef.current;
-      const scrollTo = direction === 'left' ? scrollLeft - clientWidth : scrollLeft + clientWidth;
-      scrollRef.current.scrollTo({ left: scrollTo, behavior: 'smooth' });
+    if (!emblaApi) return;
+    if (direction === 'left') {
+      emblaApi.scrollPrev();
+    } else {
+      emblaApi.scrollNext();
     }
   };
 
@@ -360,10 +366,8 @@ export default function ContinueWatching() {
           </div>
         </div>
 
-        <div
-          ref={scrollRef}
-          className="flex gap-4 overflow-x-auto pb-6 snap-x snap-mandatory hide-scrollbar scroll-smooth"
-        >
+        <div ref={emblaRef} className="overflow-hidden pb-6">
+          <div className="flex gap-4">
           {history.map((item) => {
             const resumeLabel = formatWatchTime(item.resumeTime);
             const progress = item.progress || (item.resumeTime && item.resumeDuration ? Math.floor((item.resumeTime / item.resumeDuration) * 100) : 0);
@@ -416,6 +420,7 @@ export default function ContinueWatching() {
               </Link>
             );
           })}
+          </div>
         </div>
       </div>
     </section>

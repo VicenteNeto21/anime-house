@@ -14,6 +14,7 @@ import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import CookieConsent from "@/components/layout/CookieConsent";
+import ChristmasEdition from "@/components/layout/ChristmasEdition";
 import ConsoleEasterEgg from "@/components/ConsoleEasterEgg";
 import AdSenseScript from "@/components/ads/AdSenseScript";
 import GoogleTagScript from "@/components/analytics/GoogleTagScript";
@@ -71,6 +72,7 @@ export default function RootLayout({
               {children}
             </main>
             <Footer />
+            <ChristmasEdition />
             <CookieConsent />
             <Toaster theme="dark" position="bottom-right" richColors closeButton />
             <Analytics />

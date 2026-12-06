@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import useEmblaCarousel from 'embla-carousel-react';
 import { Anime } from '@/lib/api';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -17,6 +18,11 @@ export default function CalendarClient({ schedules }: { schedules: AiringSchedul
   const [isOpen, setIsOpen] = useState(true);
   const [activeDay, setActiveDay] = useState(new Date().getDay());
   const [now, setNow] = useState(0);
+  const [emblaRef] = useEmblaCarousel({
+    align: 'start',
+    dragFree: true,
+    containScroll: 'trimSnaps',
+  });
 
   const days = [
     { label: 'Dom', value: 0 },
@@ -106,8 +112,8 @@ export default function CalendarClient({ schedules }: { schedules: AiringSchedul
               </button>
             ))}
           </div>
-          <div className="p-4 overflow-x-auto no-scrollbar">
-            <div className="flex gap-4 min-w-max">
+          <div ref={emblaRef} className="p-4 overflow-hidden">
+            <div className="flex gap-4">
               {filteredSchedules.length > 0 ? (
                 filteredSchedules.map((item) => (
                   <Link 

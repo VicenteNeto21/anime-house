@@ -1,7 +1,16 @@
 import { NextResponse } from 'next/server';
 import { getAnimeMapping } from '@/lib/server/anime-mapping';
+import { checkRateLimit } from '@/lib/server/ratelimit';
+import { env } from '@/env';
 
 export async function GET(request: Request) {
+  const rl = await checkRateLimit(request, 'api:tmdb:search', 30, 60);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { results: [], error: 'RATE_LIMITED' },
+      { status: 429, headers: rl.headers }
+    );
+  }
   const { searchParams } = new URL(request.url);
   const anilistId = searchParams.get('anilistId');
   const query = searchParams.get('query');
@@ -33,7 +42,7 @@ export async function GET(request: Request) {
   }
 
   // 2. Consulta via TMDB Search API se a chave estiver configurada
-  const apiKey = process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
+  const apiKey = env.TMDB_API_KEY || env.NEXT_PUBLIC_TMDB_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ results: [], error: 'TMDB_API_KEY_MISSING' });
   }

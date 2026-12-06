@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { Metadata } from 'next';
+import type { Movie, TVSeries, WithContext } from 'schema-dts';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -13,6 +14,7 @@ import EpisodeList from '@/components/anime/EpisodeList';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import AdBanner from '@/components/ads/AdBanner';
 import AnimeScoreChart from '@/components/anime/AnimeScoreChart';
+import AnimeRelationsTree from '@/components/anime/AnimeRelationsTree';
 import AnimeAdaptationCard from '@/components/anime/AnimeAdaptationCard';
 import CommentsSection from '@/components/comments/CommentsSection';
 import {
@@ -194,35 +196,63 @@ export default async function AnimeDetailsPage({
   const watchHref = `/player/${anime.id}-${AniListAPI.slugify(anime.title)}/1`;
   const isMovie = anime.format?.toLowerCase().includes('filme') || anime.format === 'MOVIE';
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'TVSeries',
-    name: anime.title,
-    url: `${SITE_URL}/anime/${id}`,
-    inLanguage: 'ja',
-    subtitleLanguage: 'pt-BR',
-    image: anime.poster,
-    description: synopsis,
-    genre: anime.genres,
-    numberOfEpisodes: anime.episodes,
-    status: anime.status === 'Em Lançamento' ? 'Continuing' : 'Finished',
-    author: anime.studios?.map((s) => ({ '@type': 'Organization', name: s })),
-    aggregateRating:
-      anime.rating !== 'N/A'
-        ? {
-            '@type': 'AggregateRating',
-            ratingValue: anime.rating,
-            bestRating: '10',
-            worstRating: '1',
-            ratingCount: anime.popularity || 100,
-          }
-        : undefined,
-    actor: anime.characters?.slice(0, 5).map((c) => ({
-      '@type': 'PerformanceRole',
-      actor: { '@type': 'Person', name: c.voiceActor?.name || 'Dublador' },
-      characterName: c.name,
-    })),
-  };
+  const jsonLd: WithContext<TVSeries | Movie> = isMovie
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Movie',
+        name: anime.title,
+        url: `${SITE_URL}/anime/${id}`,
+        inLanguage: 'ja',
+        image: anime.poster,
+        description: synopsis,
+        genre: anime.genres,
+        author: anime.studios?.map((s) => ({ '@type': 'Organization', name: s })),
+        aggregateRating:
+          anime.rating !== 'N/A'
+            ? {
+                '@type': 'AggregateRating',
+                ratingValue: anime.rating,
+                bestRating: '10',
+                worstRating: '1',
+                ratingCount: anime.popularity || 100,
+              }
+            : undefined,
+        actor: anime.characters?.slice(0, 5).map((c) => ({
+          '@type': 'PerformanceRole',
+          actor: { '@type': 'Person', name: c.voiceActor?.name || 'Dublador' },
+          characterName: c.name,
+        })),
+      }
+    : {
+        '@context': 'https://schema.org',
+        '@type': 'TVSeries',
+        name: anime.title,
+        url: `${SITE_URL}/anime/${id}`,
+        inLanguage: 'ja',
+        image: anime.poster,
+        description: synopsis,
+        genre: anime.genres,
+        numberOfEpisodes:
+          Number.isFinite(Number(anime.episodes)) && Number(anime.episodes) > 0
+            ? Number(anime.episodes)
+            : undefined,
+        author: anime.studios?.map((s) => ({ '@type': 'Organization', name: s })),
+        aggregateRating:
+          anime.rating !== 'N/A'
+            ? {
+                '@type': 'AggregateRating',
+                ratingValue: anime.rating,
+                bestRating: '10',
+                worstRating: '1',
+                ratingCount: anime.popularity || 100,
+              }
+            : undefined,
+        actor: anime.characters?.slice(0, 5).map((c) => ({
+          '@type': 'PerformanceRole',
+          actor: { '@type': 'Person', name: c.voiceActor?.name || 'Dublador' },
+          characterName: c.name,
+        })),
+      };
 
   return (
     <div className="flex flex-col min-h-screen bg-slate-950">
@@ -659,6 +689,9 @@ export default async function AnimeDetailsPage({
                 </div>
               </section>
             )}
+
+            {/* 4.5 Árvore de Relações / Franquia */}
+            <AnimeRelationsTree relations={anime.relations} />
 
             {/* 5. Personagens e Elenco */}
             {anime.characters && anime.characters.length > 0 && (

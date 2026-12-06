@@ -13,15 +13,16 @@ Levantamento completo de **repositórios open-source no GitHub**, **APIs especia
 - [x] **1.2 Trace.moe** — Busca reversa por print/cena de anime em `/buscar-cena` e `/api/tracemoe` (upload, Ctrl+V e URL).
 - [x] **1.3 Sinônimos e Apelidos na Busca (`SearchModal.tsx`)** — Expansão automática de apelidos (`snk`, `kny`, `jjk`, `tensura`, `bnha`, `danmachi`, `oregairu`, `fmab`, etc.) inspirada no `manami-project`.
 - [x] **1.4 Shikimori API (`shikimori.one`)** — Galeria de cenas em HD com lightbox em `src/lib/shikimori.ts` e `AnimeScreenshots.tsx` (streamed via `<Suspense>`).
+- [x] **1.5 Projetos & Referências Next.js (`animego`, `Next.js-animeAPI`, `Anime-Tracker`)** — Árvore da Franquia (`AnimeRelationsTree.tsx`), filtros via URL (`nuqs`), calendário semanal e sincronização AniList + MAL.
 - [x] **1.8 Sakugabooru & Animechan** — Clipes *sakuga* em `/anime/[id]` (`src/lib/sakugabooru.ts`, `AnimeSakuga.tsx`) e widget **Frase do Dia** traduzida para PT-BR na Home (`src/lib/animechan.ts`, `QuoteOfTheDay.tsx`).
 - [x] **1.9 Mappers Open-Source (`hianime-mapper` / `Anivexa-API`)** — Motor de *string similarity* (`src/lib/similarity.ts`) e mapper multi-fonte AniList → Episódios (`src/lib/server/episode-mapper.ts`) integrados em `/api/anizip`, `AnimeExtraSections.tsx`, `mangadex.ts` e `multiSource.ts`.
 
 ### Bibliotecas NPM
-- [x] **UX & Busca:** `cmdk` (Command Palette `Ctrl+K`) • `nuqs` (filtros URL `/lista`) • `vaul` (Bottom Sheet mobile) — *Restam: `embla-carousel-react`, `fuse.js`*
-- [ ] **Estado & PWA:** `@tanstack/react-query` • `zustand` • `@serwist/next`
+- [x] **UX & Busca:** `cmdk` (Command Palette `Ctrl+K`) • `nuqs` (filtros URL `/lista`) • `vaul` (Bottom Sheet mobile) • `embla-carousel-react` (`ContinueWatching.tsx`, `CalendarClient.tsx`) • `fuse.js` (busca fuzzy em `/perfil`)
+- [x] **Estado & PWA:** `@tanstack/react-query` (`Providers.tsx`, `TorrentModal.tsx`, AniSkip) • `zustand` (`usePlayerStore.ts`) • `@serwist/next` (`src/app/sw.ts`, `next.config.ts`)
 - [x] **Comunidade, Gráficos & SEO:** `@giscus/react` (`CommentsSection.tsx`) • `recharts` (`AnimeScoreChart.tsx`, `ProfileCharts.tsx`) • `@vercel/analytics` + `@vercel/speed-insights` • `next/og` (`opengraph-image.tsx`)
-- [ ] **Player & Legendas:** `@vidstack/react` • `assjs` • `react-hotkeys-hook`
-- [ ] **Segurança & Testes:** `@upstash/ratelimit` • `@t3-oss/env-nextjs` • `schema-dts` • `vitest` • `@playwright/test` • `@next/bundle-analyzer`
+- [x] **Player & Legendas:** `@vidstack/react` (`VidstackPlayer.tsx`) • `assjs` (`AssSubtitleOverlay.tsx`) • `react-hotkeys-hook` (`Navbar.tsx` e `player/[id]/[ep]/page.tsx`)
+- [x] **Segurança & SEO Tipado:** `@upstash/ratelimit` (`src/lib/server/ratelimit.ts`) • `@t3-oss/env-nextjs` (`src/env.ts`) • `schema-dts` (`src/app/anime/[id]/page.tsx`) — *Restam: `vitest`, `@playwright/test`, `@next/bundle-analyzer`*
 
 ---
 
@@ -53,7 +54,7 @@ Estes projetos públicos elevam o **Anime House** muito além de um catálogo co
 - **Como usar no Anime House:** Enriquecer galerias de imagens e thumbnails de episódios quando a AniList não retornar `streamingEpisodes`.
 - **Prioridade:** 📊 Complementar.
 
-### 📚 1.5 Awesome Lists & Projetos Next.js de Referência no GitHub
+### ✅ 1.5 Awesome Lists & Projetos Next.js de Referência no GitHub — **Implementado (Árvore de Relações + Arquitetura)**
 - [`soruly/awesome-acg`](https://github.com/soruly/awesome-acg) — maior lista curada de ferramentas, datasets e APIs de Anime/Mangá/Games.
 - [`anshumanv/awesome-anime-sources`](https://github.com/anshumanv/awesome-anime-sources) — diretório focado em fontes de rastreamento e bancos de dados.
 - [`lawrenceli0228/animego`](https://github.com/lawrenceli0228/animego) — referência de arquitetura com Next.js RSC, árvore de relações e calendário semanal.
@@ -87,43 +88,43 @@ Estes projetos públicos elevam o **Anime House** muito além de um catálogo co
 
 Todas as bibliotecas abaixo são leves, compatíveis com **Next.js 16 + React 19 + Tailwind CSS v4**, e resolvem dores reais do projeto atual:
 
-### 🎨 2.1 UX, Busca & Navegação
-| Biblioteca | Pacote NPM / GitHub | Para que serve no Anime House | Prioridade |
+### ✅ 2.1 UX, Busca & Navegação — **Implementado**
+| Biblioteca | Pacote NPM / GitHub | Para que serve no Anime House | Status |
 | :--- | :--- | :--- | :--- |
-| **cmdk** | [`pacocoursey/cmdk`](https://github.com/pacocoursey/cmdk) | Transformar o `Ctrl+K` em uma **Command Palette real**: navegar por páginas, buscar animes, pular para gêneros, ativar modo claro/escuro e abrir favoritos pelo teclado. | 🔥 Alta |
-| **nuqs** | [`47ng/nuqs`](https://github.com/47ng/nuqs) | Gerenciar filtros da `/lista` (gênero, ano, temporada, ordenação, página) com `useQueryState` **type-safe** na URL, eliminando bugs de sincronização entre Server/Client Components. | 🔥 Alta |
-| **Vaul** | [`emilkowalski/vaul`](https://github.com/emilkowalski/vaul) | Substituir modais apertados no celular (como busca de torrent, reporte de episódio e filtros) por **Bottom Sheets nativos** com gesto de arrastar para fechar. | 🎨 Alta (Mobile) |
-| **Embla Carousel** | [`davidjerleke/embla-carousel`](https://github.com/davidjerleke/embla-carousel) | Carrosséis ultra-leves (0 CLS) para o **Hero Banner**, **Continuar Assistindo** e **Calendário**, com swipe nativo no celular. | 🎨 Média |
-| **Fuse.js** | [`krisk/fuse`](https://github.com/krisk/fuse) | Busca *fuzzy* (tolera erros de digitação) instantânea nas listas locais do usuário (`/perfil`), histórico e filtros de gêneros sem bater na API. | ⚡ Média |
+| **cmdk** | [`pacocoursey/cmdk`](https://github.com/pacocoursey/cmdk) | Transformar o `Ctrl+K` em uma **Command Palette real**: navegar por páginas, buscar animes, pular para gêneros, ativar modo claro/escuro e abrir favoritos pelo teclado. | ✅ Implementado |
+| **nuqs** | [`47ng/nuqs`](https://github.com/47ng/nuqs) | Gerenciar filtros da `/lista` (gênero, ano, temporada, ordenação, página) com `useQueryState` **type-safe** na URL, eliminando bugs de sincronização entre Server/Client Components. | ✅ Implementado |
+| **Vaul** | [`emilkowalski/vaul`](https://github.com/emilkowalski/vaul) | Substituir modais apertados no celular (como busca de torrent, reporte de episódio e filtros) por **Bottom Sheets nativos** com gesto de arrastar para fechar. | ✅ Implementado |
+| **Embla Carousel** | [`davidjerleke/embla-carousel`](https://github.com/davidjerleke/embla-carousel) | Carrosséis ultra-leves (0 CLS) para o **Continuar Assistindo** e **Calendário**, com swipe nativo no celular. | ✅ Implementado |
+| **Fuse.js** | [`krisk/fuse`](https://github.com/krisk/fuse) | Busca *fuzzy* (tolera erros de digitação) instantânea nas listas locais do usuário (`/perfil`) sem bater na API. | ✅ Implementado |
 
-### ⚡ 2.2 Estado, Cache & Performance
-| Biblioteca | Pacote NPM / GitHub | Para que serve no Anime House | Prioridade |
+### ✅ 2.2 Estado, Cache & Performance — **Implementado**
+| Biblioteca | Pacote NPM / GitHub | Para que serve no Anime House | Status |
 | :--- | :--- | :--- | :--- |
-| **TanStack Query** | [`TanStack/query`](https://github.com/TanStack/query) | Cache client-side inteligente com *stale-while-revalidate* para buscas no modal de torrent, AniSkip, status de servidores e sincronização de listas sem refetch repetido. | 🔥 Alta |
-| **Zustand** | [`pmndrs/zustand`](https://github.com/pmndrs/zustand) | Estado global enxuto com persistência automática (`persist` middleware) para preferências do player (volume, servidor preferido, modo teatro, luzes apagadas, histórico). | ⚡ Média |
-| **Serwist (`@serwist/next`)** | [`serwist/serwist`](https://github.com/serwist/serwist) | Sucessor moderno do `next-pwa` para Next.js App Router. Transforma o `manifest.json` em **PWA completo com Service Worker**, cache offline de interface e carregamento instantâneo no mobile. | ⚡ Média |
+| **TanStack Query** | [`TanStack/query`](https://github.com/TanStack/query) | Cache client-side inteligente com *stale-while-revalidate* para buscas no modal de torrent e AniSkip sem refetch repetido. | ✅ Implementado |
+| **Zustand** | [`pmndrs/zustand`](https://github.com/pmndrs/zustand) | Estado global enxuto com persistência automática (`persist` middleware) para preferências do player (volume, servidor preferido, modo teatro, qualidade). | ✅ Implementado |
+| **Serwist (`@serwist/next`)** | [`serwist/serwist`](https://github.com/serwist/serwist) | Sucessor moderno do `next-pwa` para Next.js App Router. Transforma o `manifest.json` em **PWA completo com Service Worker** e cache offline de interface. | ✅ Implementado |
 
-### 💬 2.3 Comunidade, Gráficos & SEO
-| Biblioteca | Pacote NPM / GitHub | Para que serve no Anime House | Prioridade |
+### ✅ 2.3 Comunidade, Gráficos & SEO — **Implementado**
+| Biblioteca | Pacote NPM / GitHub | Para que serve no Anime House | Status |
 | :--- | :--- | :--- | :--- |
-| **Giscus (`@giscus/react`)** | [`giscus/giscus`](https://github.com/giscus/giscus) | Sistema de **comentários por anime/episódio usando GitHub Discussions**, 100% gratuito, sem banco de dados próprio, com suporte a Dark Mode e reações. Resolve a maior reclamação da Crunchyroll no Brasil! | 🔥 Alta |
-| **Recharts** | [`recharts/recharts`](https://github.com/recharts/recharts) | Substituir barras manuais por gráficos interativos responsivos no **Perfil (`/perfil`)** (DNA de gêneros, notas dadas, horas assistidas por mês) e na distribuição de notas do anime. | 📊 Média |
-| **Vercel Analytics / Speed Insights** | `@vercel/analytics` + `@vercel/speed-insights` | Monitoramento real de **Core Web Vitals (LCP, INP, CLS)** e páginas mais acessadas em produção na Vercel, com zero impacto no bundle. | 📈 Alta |
-| **Open Graph Dinâmico (`next/og`)** | Nativo do Next.js (`ImageResponse`) | Gerar **cards OG dinâmicos** para `/anime/[id]/opengraph-image.tsx` com pôster + nota + gêneros quando alguém compartilha o link no WhatsApp, Discord ou X. | 🔍 Alta (SEO/Social) |
+| **Giscus (`@giscus/react`)** | [`giscus/giscus`](https://github.com/giscus/giscus) | Sistema de **comentários por anime/episódio usando GitHub Discussions**, com suporte a Dark Mode e reações. | ✅ Integrado *(desativado até configurar env)* |
+| **Recharts** | [`recharts/recharts`](https://github.com/recharts/recharts) | Gráficos interativos responsivos no **Perfil (`/perfil`)** e na distribuição de notas do anime. | ✅ Implementado |
+| **Vercel Analytics / Speed Insights** | `@vercel/analytics` + `@vercel/speed-insights` | Monitoramento real de **Core Web Vitals (LCP, INP, CLS)** e páginas mais acessadas em produção na Vercel. | ✅ Implementado |
+| **Open Graph Dinâmico (`next/og`)** | Nativo do Next.js (`ImageResponse`) | Cards OG dinâmicos em `/anime/[id]/opengraph-image.tsx` com pôster + nota + gêneros ao compartilhar no WhatsApp, Discord ou X. | ✅ Implementado |
 
-### 🎬 2.4 Player, Legendas ASS/SRT & Atalhos
-| Biblioteca | Pacote NPM / GitHub | Para que serve no Anime House | Prioridade |
+### ✅ 2.4 Player, Legendas ASS/SRT & Atalhos — **Implementado**
+| Biblioteca | Pacote NPM / GitHub | Para que serve no Anime House | Status |
 | :--- | :--- | :--- | :--- |
-| **Vidstack** | [`vidstack/player`](https://github.com/vidstack/player) (`@vidstack/react`) | Player moderno acessível com suporte nativo a capítulos (ideal para AniSkip), Picture-in-Picture, AirPlay/Cast e layout responsivo. Alternativa/evolução futura ao ArtPlayer. | 🎬 Média |
-| **ASS.js** | [`weizhenye/ASS`](https://github.com/weizhenye/ASS) (`assjs`) | Renderizador de legendas **`.ass` / `.ssa`** (padrão de fansubs de anime com fontes, cores e posicionamento em placas) por cima de `<video>` HTML5, já que `<track>` nativo só aceita WebVTT. | 🎬 Alta (se usar HLS/Torrent com .ass) |
-| **React Hotkeys Hook** | [`JohannesKlauss/react-hotkeys-hook`](https://github.com/JohannesKlauss/react-hotkeys-hook) | Gerenciar os atalhos do player (`N`, `P`, `L`, `T`, `B`) e da busca (`Ctrl+K`) de forma declarativa, ignorando inputs/textareas automaticamente. | ⚡ Média |
+| **Vidstack** | [`vidstack/player`](https://github.com/vidstack/player) (`@vidstack/react`) | Player moderno acessível (`VidstackPlayer.tsx`) com suporte nativo a capítulos AniSkip, Picture-in-Picture e layout responsivo. | ✅ Implementado |
+| **ASS.js** | [`weizhenye/ASS`](https://github.com/weizhenye/ASS) (`assjs`) | Renderizador de legendas **`.ass` / `.ssa`** (`AssSubtitleOverlay.tsx`) por cima de `<video>` HTML5 no ArtPlayer e Vidstack. | ✅ Implementado |
+| **React Hotkeys Hook** | [`JohannesKlauss/react-hotkeys-hook`](https://github.com/JohannesKlauss/react-hotkeys-hook) | Gerenciamento declarativo dos atalhos do player (`N`, `P`, `L`, `T`, `B`, `Esc`) e da busca (`Ctrl+K`). | ✅ Implementado |
 
-### 🔐 2.5 Segurança Serverless, Variáveis de Ambiente & SEO Tipado
-| Biblioteca | Pacote NPM / GitHub | Para que serve no Anime House | Prioridade |
+### ✅ 2.5 Segurança Serverless, Variáveis de Ambiente & SEO Tipado — **Implementado**
+| Biblioteca | Pacote NPM / GitHub | Para que serve no Anime House | Status |
 | :--- | :--- | :--- | :--- |
-| **Upstash Ratelimit** | [`upstash/ratelimit`](https://github.com/upstash/ratelimit-js) (`@upstash/ratelimit` + `@upstash/redis`) | Rate limiting distribuído via HTTP para rotas da API (`/api/report`, `/api/tmdb/search`, `/api/translate`) na Vercel Serverless — onde cache `Map` em memória se perde entre instâncias. | 🔒 Alta (Produção) |
-| **T3 Env** | [`t3-oss/t3-env`](https://github.com/t3-oss/t3-env) (`@t3-oss/env-nextjs`) | Validação estrita com `zod` de todas as variáveis de `.env.local` / Vercel (`NEXTAUTH_SECRET`, `ANILIST_CLIENT_ID`, `MAL_CLIENT_ID`, etc.) no build e runtime. | 🛡️ Alta |
-| **schema-dts** | [`google/schema-dts`](https://github.com/google/schema-dts) | Tipagem TypeScript oficial do **Schema.org** para garantir que o `jsonLd` (`TVSeries`, `Episode`, `BreadcrumbList`) nunca tenha campos inválidos para o Google. | 🔍 Média |
+| **Upstash Ratelimit** | [`upstash/ratelimit`](https://github.com/upstash/ratelimit-js) (`@upstash/ratelimit` + `@upstash/redis`) | Rate limiting distribuído via HTTP para rotas da API (`/api/report`, `/api/tmdb/search`, `/api/translate`) com fallback em memória. | ✅ Implementado |
+| **T3 Env** | [`t3-oss/t3-env`](https://github.com/t3-oss/t3-env) (`@t3-oss/env-nextjs`) | Validação estrita com `zod` das variáveis de `.env.local` / Vercel em `src/env.ts`. | ✅ Implementado |
+| **schema-dts** | [`google/schema-dts`](https://github.com/google/schema-dts) | Tipagem oficial do **Schema.org** no `jsonLd` (`TVSeries`, `Movie`) em `/anime/[id]`. | ✅ Implementado |
 
 ### 🧪 2.6 Testes Automatizados & Auditoria de Performance
 | Biblioteca | Pacote NPM / GitHub | Para que serve no Anime House | Prioridade |

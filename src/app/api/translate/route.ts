@@ -1,6 +1,14 @@
 import { NextResponse } from 'next/server';
+import { checkRateLimit } from '@/lib/server/ratelimit';
 
 export async function GET(request: Request) {
+  const rl = await checkRateLimit(request, 'api:translate', 30, 60);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Rate limit exceeded' },
+      { status: 429, headers: rl.headers }
+    );
+  }
   const { searchParams } = new URL(request.url);
   const text = searchParams.get('text');
 

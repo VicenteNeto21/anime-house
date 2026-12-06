@@ -6,6 +6,9 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import { useQuery } from '@tanstack/react-query';
+import { useHotkeys } from 'react-hotkeys-hook';
+import { usePlayerStore } from '@/stores/usePlayerStore';
 import { Anime, AniListAPI, TMDBAPI } from '@/lib/api';
 import { getEmbedSources, EmbedSource, AudioOption } from '@/lib/embeds';
 import { WatchHistory } from '@/lib/history';
@@ -71,16 +74,22 @@ export default function PlayerPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Player state
+  // Player state (preferências persistidas via Zustand)
+  const preferredAudio = usePlayerStore((s) => s.preferredAudio);
+  const preferredServer = usePlayerStore((s) => s.preferredServer);
+  const isTheaterMode = usePlayerStore((s) => s.isTheaterMode);
+  const setIsTheaterMode = usePlayerStore((s) => s.setTheaterMode);
+  const sidebarOpen = usePlayerStore((s) => s.sidebarOpen);
+  const setSidebarOpen = usePlayerStore((s) => s.setSidebarOpen);
+
   const [sources, setSources] = useState<EmbedSource[]>([]);
-  const [activeSource, setActiveSource] = useState<string>('streambetter');
-  const [audio, setAudio] = useState<AudioOption>('leg');
+  const [activeSource, setActiveSource] = useState<string>(
+    preferredServer === 'auto' ? 'streambetter' : preferredServer
+  );
+  const [audio, setAudio] = useState<AudioOption>(preferredAudio);
   const [showServerMenu, setShowServerMenu] = useState(false);
   const [iframeKey, setIframeKey] = useState(0);
-  const [isTheaterMode, setIsTheaterMode] = useState(false);
   const [isLightsOff, setIsLightsOff] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [aniskip, setAniskip] = useState<SkipTime[]>([]);
   const [showNextCountdown, setShowNextCountdown] = useState(false);
 
   // Torrent & Report state
@@ -276,15 +285,13 @@ export default function PlayerPage() {
     syncAniList();
   }, [anime, currentEp]);
 
-  // 6. AniSkip Fetch
-  useEffect(() => {
-    if (!anime?.malId) return;
-    const loadSkipTimes = async () => {
-      const times = await AniSkipAPI.getSkipTimes(anime.malId!, currentEp);
-      setAniskip(times);
-    };
-    loadSkipTimes();
-  }, [anime, currentEp]);
+  // 6. AniSkip Fetch com cache client-side via TanStack Query
+  const { data: aniskip = [] } = useQuery<SkipTime[]>({
+    queryKey: ['aniskip', anime?.malId, currentEp],
+    enabled: Boolean(anime?.malId),
+    staleTime: 24 * 60 * 60 * 1000,
+    queryFn: () => AniSkipAPI.getSkipTimes(anime!.malId!, currentEp),
+  });
 
   // Episode navigation
   const totalEps = Number(anime?.episodesReleased) || Number(anime?.episodes) || currentEp;
@@ -295,51 +302,19 @@ export default function PlayerPage() {
     router.push(`/player/${id}/${ep}`);
   }, [id, router]);
 
+  const hotkeysEnabled = !showTorrentModal && !showReportModal;
+  useHotkeys('n', () => { if (hasNext) goToEp(currentEp + 1); }, { enabled: hotkeysEnabled }, [hasNext, currentEp, goToEp]);
+  useHotkeys('p', () => { if (hasPrev) goToEp(currentEp - 1); }, { enabled: hotkeysEnabled }, [hasPrev, currentEp, goToEp]);
+  useHotkeys('l', () => setIsLightsOff((prev) => !prev), { enabled: hotkeysEnabled });
+  useHotkeys('t', () => setIsTheaterMode(!isTheaterMode), { enabled: hotkeysEnabled }, [isTheaterMode, setIsTheaterMode]);
+  useHotkeys('b', () => setSidebarOpen(!sidebarOpen), { enabled: hotkeysEnabled }, [sidebarOpen, setSidebarOpen]);
+  useHotkeys('escape', () => setIsLightsOff(false), { enabled: hotkeysEnabled });
+
   const handleVideoEnded = useCallback(() => {
     if (hasNext) {
       setShowNextCountdown(true);
     }
   }, [hasNext]);
-
-  // Atalhos globais de teclado do Player (N, P, L, T, B, Esc)
-  useEffect(() => {
-    const handleShortcuts = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-
-      const key = e.key.toLowerCase();
-      if (key === 'n' && hasNext) {
-        e.preventDefault();
-        goToEp(currentEp + 1);
-      } else if (key === 'p' && hasPrev) {
-        e.preventDefault();
-        goToEp(currentEp - 1);
-      } else if (key === 'l') {
-        e.preventDefault();
-        setIsLightsOff((prev) => !prev);
-      } else if (key === 't') {
-        e.preventDefault();
-        setIsTheaterMode((prev) => !prev);
-      } else if (key === 'b') {
-        e.preventDefault();
-        setSidebarOpen((prev) => !prev);
-      } else if (key === 'escape') {
-        setIsLightsOff(false);
-      }
-    };
-
-    window.addEventListener('keydown', handleShortcuts);
-    return () => window.removeEventListener('keydown', handleShortcuts);
-  }, [hasNext, hasPrev, currentEp, goToEp]);
 
   // 7. StreamBetter postMessage listener (progresso e autoplay do próximo episódio)
   useEffect(() => {

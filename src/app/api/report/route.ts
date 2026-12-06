@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { checkRateLimit } from '@/lib/server/ratelimit';
 
 const ALLOWED_REASONS = new Set([
   'wrong_episode',
@@ -8,6 +9,14 @@ const ALLOWED_REASONS = new Set([
 ]);
 
 export async function POST(request: Request) {
+  const rl = await checkRateLimit(request, 'api:report', 10, 60);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Muitas requisições. Tente novamente em instantes.' },
+      { status: 429, headers: rl.headers }
+    );
+  }
+
   try {
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
