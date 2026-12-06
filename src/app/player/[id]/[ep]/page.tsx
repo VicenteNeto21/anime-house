@@ -519,7 +519,7 @@ export default function PlayerPage() {
                   autoPlay={false}
                 />
               ) : (
-                /* External Embed (Sem sandbox para StreamBetter e EmbedPlay para evitar bloqueio) */
+                /* External Embed (Sem sandbox para evitar bloqueio pelos provedores) */
                 <iframe
                   key={iframeKey}
                   ref={iframeRef}
@@ -527,11 +527,6 @@ export default function PlayerPage() {
                   className="absolute inset-0 w-full h-full"
                   allowFullScreen
                   allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-                  sandbox={
-                    currentSource?.provider === 'streambetter' || currentSource?.provider === 'embedplay'
-                      ? undefined
-                      : 'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups'
-                  }
                   data-sb-embed={currentSource?.provider === 'streambetter' ? true : undefined}
                   title={`${anime.title} - Episódio ${currentEp}`}
                 />
