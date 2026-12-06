@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
 import { useHotkeys } from 'react-hotkeys-hook';
+import { toast } from 'sonner';
 import { usePlayerStore } from '@/stores/usePlayerStore';
 import { Anime, AniListAPI, TMDBAPI } from '@/lib/api';
 import { getEmbedSources, getMovieEmbedSources, EmbedSource, AudioOption } from '@/lib/embeds';
@@ -57,6 +58,29 @@ const WebtorPlayer = dynamic(() => import('@/components/player/WebtorPlayer'), {
   ),
 });
 
+const IS_TORRENT_ENABLED =
+  process.env.NODE_ENV === 'development' ||
+  process.env.NEXT_PUBLIC_ENABLE_TORRENT === 'true';
+
+const BEST_PLAYER_ORDER = [
+  'embedplay',
+  'cno',
+  'streambetter',
+  'zoko',
+  'vidlink',
+  '1337embed',
+  'megaplay',
+  'zoko-backup',
+  'streambetter-s1',
+  'embedplay-s1',
+  'vidfast',
+  'vidsrc',
+  'embedsu',
+  'smashystream',
+  '2embed',
+  'maximaimg',
+];
+
 export interface PlayerClientProps {
   id: string;
   slug: string;
@@ -102,8 +126,14 @@ export default function PlayerClient({
   const [showTorrentModal, setShowTorrentModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [webtorMagnet, setWebtorMagnet] = useState<string | null>(null);
+  const [isCheckingBestPlayer, setIsCheckingBestPlayer] = useState(false);
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const triedBestPlayersRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    triedBestPlayersRef.current.clear();
+  }, [id, currentEp]);
 
   // 1. Enriquecer títulos e thumbnails dos episódios sem bloquear o player
   useEffect(() => {
@@ -223,7 +253,7 @@ export default function PlayerClient({
 
   const displaySources: EmbedSource[] = useMemo(
     () =>
-      webtorMagnet
+      IS_TORRENT_ENABLED && webtorMagnet
         ? [
             ...sources,
             {
@@ -361,6 +391,70 @@ export default function PlayerClient({
     setIframeKey((prev) => prev + 1);
   };
 
+  const handleSelectBestPlayer = async () => {
+    if (displaySources.length === 0 || isCheckingBestPlayer) return;
+    setIsCheckingBestPlayer(true);
+
+    try {
+      const currentId = currentSource?.id || activeSource;
+      triedBestPlayersRef.current.add(currentId);
+
+      const ordered = [...displaySources].sort((a, b) => {
+        const idxA = BEST_PLAYER_ORDER.indexOf(a.id);
+        const idxB = BEST_PLAYER_ORDER.indexOf(b.id);
+        return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
+      });
+
+      // Se houver tmdbId e EmbedPlay ainda não foi tentado, verifica disponibilidade real primeiro
+      if (tmdbId && !triedBestPlayersRef.current.has('embedplay')) {
+        const embedPlaySource = ordered.find((s) => s.id === 'embedplay');
+        if (embedPlaySource) {
+          try {
+            const res = await fetch(
+              `/api/embedplay/status?tmdb=${tmdbId}&sea=${tmdbSeason}&epi=${currentEp}&type=${isMovie ? 'movie' : 'tv'}`
+            );
+            if (res.ok) {
+              const data = (await res.json()) as { available?: boolean };
+              if (data.available) {
+                triedBestPlayersRef.current.add(embedPlaySource.id);
+                setActiveSource(embedPlaySource.id);
+                setShowServerMenu(false);
+                setIframeKey((prev) => prev + 1);
+                toast.success(`Abrindo no melhor player: ${embedPlaySource.name}`);
+                return;
+              }
+            }
+          } catch {
+            // Segue para o próximo servidor da fila
+          }
+          triedBestPlayersRef.current.add('embedplay');
+        }
+      }
+
+      let candidates = ordered.filter(
+        (s) => s.id !== currentId && s.id !== 'webtor' && !triedBestPlayersRef.current.has(s.id)
+      );
+      if (candidates.length === 0) {
+        triedBestPlayersRef.current.clear();
+        triedBestPlayersRef.current.add(currentId);
+        candidates = ordered.filter((s) => s.id !== currentId && s.id !== 'webtor');
+      }
+
+      const nextBest = candidates[0] || ordered[0];
+      if (nextBest && nextBest.id !== currentId) {
+        triedBestPlayersRef.current.add(nextBest.id);
+        setActiveSource(nextBest.id);
+        setShowServerMenu(false);
+        setIframeKey((prev) => prev + 1);
+        toast.info(`Alternado para: ${nextBest.name}`);
+      } else {
+        toast.info('Você já está no melhor servidor disponível para este episódio.');
+      }
+    } finally {
+      setIsCheckingBestPlayer(false);
+    }
+  };
+
   const epData = anime.streamingEpisodes?.find((e) => {
     const num = parseInt(e.title.replace(/\D/g, ''), 10);
     return num === currentEp;
@@ -428,14 +522,20 @@ export default function PlayerClient({
                     Nenhum stream direto disponível para este episódio.
                   </p>
                   <p className="text-slate-600 text-[10px]">
-                    Use o botão de busca por Torrent ou tente novamente em instantes.
+                    {IS_TORRENT_ENABLED
+                      ? 'Use o botão de busca por Torrent ou tente novamente em instantes.'
+                      : 'Tente outro servidor abaixo ou reporte este episódio.'}
                   </p>
                 </div>
               ) : !currentUrl ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-slate-950 text-slate-400 text-sm">
-                  <p>Vídeo indisponível neste momento. Por favor, tente via Torrent.</p>
+                  <p>
+                    {IS_TORRENT_ENABLED
+                      ? 'Vídeo indisponível neste momento. Por favor, tente via Torrent.'
+                      : 'Vídeo indisponível neste servidor. Clique em "Melhor Player" abaixo.'}
+                  </p>
                 </div>
-              ) : activeSource === 'webtor' && webtorMagnet ? (
+              ) : IS_TORRENT_ENABLED && activeSource === 'webtor' && webtorMagnet ? (
                 <WebtorPlayer
                   magnet={webtorMagnet}
                   title={`${anime.title} - Episódio ${currentEp}`}
@@ -481,8 +581,11 @@ export default function PlayerClient({
               hasNext={hasNext}
               onPrevEp={() => hasPrev && goToEp(currentEp - 1)}
               onNextEp={() => hasNext && goToEp(currentEp + 1)}
+              torrentEnabled={IS_TORRENT_ENABLED}
               onOpenTorrentModal={() => setShowTorrentModal(true)}
-              hasActiveTorrent={Boolean(webtorMagnet && activeSource === 'webtor')}
+              hasActiveTorrent={Boolean(IS_TORRENT_ENABLED && webtorMagnet && activeSource === 'webtor')}
+              onSelectBestPlayer={handleSelectBestPlayer}
+              isCheckingBestPlayer={isCheckingBestPlayer}
               sources={displaySources}
               activeSourceId={currentSource?.id || activeSource}
               onSelectSource={handleSourceChange}
@@ -660,21 +763,23 @@ export default function PlayerClient({
         </div>
       </div>
 
-      <TorrentModal
-        isOpen={showTorrentModal}
-        onClose={() => setShowTorrentModal(false)}
-        defaultQuery={`${anime.title} ${currentEp.toString().padStart(2, '0')}`}
-        onSelectMagnet={(magnetUrl) => {
-          setWebtorMagnet(magnetUrl);
-          setActiveSource('webtor');
-        }}
-        animeTitles={{
-          english: anime.titleEnglish,
-          romaji: anime.titleRomaji,
-          native: anime.titleNative,
-        }}
-        currentEp={currentEp}
-      />
+      {IS_TORRENT_ENABLED && (
+        <TorrentModal
+          isOpen={showTorrentModal}
+          onClose={() => setShowTorrentModal(false)}
+          defaultQuery={`${anime.title} ${currentEp.toString().padStart(2, '0')}`}
+          onSelectMagnet={(magnetUrl) => {
+            setWebtorMagnet(magnetUrl);
+            setActiveSource('webtor');
+          }}
+          animeTitles={{
+            english: anime.titleEnglish,
+            romaji: anime.titleRomaji,
+            native: anime.titleNative,
+          }}
+          currentEp={currentEp}
+        />
+      )}
 
       <ReportEpisodeModal
         isOpen={showReportModal}

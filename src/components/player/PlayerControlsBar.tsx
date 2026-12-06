@@ -19,6 +19,7 @@ import {
   Sun,
   Keyboard,
   Flag,
+  Sparkles,
 } from 'lucide-react';
 
 interface PlayerControlsBarProps {
@@ -29,8 +30,12 @@ interface PlayerControlsBarProps {
   onPrevEp: () => void;
   onNextEp: () => void;
   // Torrent
+  torrentEnabled?: boolean;
   onOpenTorrentModal: () => void;
   hasActiveTorrent: boolean;
+  // Best Player
+  onSelectBestPlayer?: () => void;
+  isCheckingBestPlayer?: boolean;
   // Sources & Server
   sources: EmbedSource[];
   activeSourceId: string;
@@ -58,8 +63,11 @@ export default function PlayerControlsBar({
   hasNext,
   onPrevEp,
   onNextEp,
+  torrentEnabled = false,
   onOpenTorrentModal,
   hasActiveTorrent,
+  onSelectBestPlayer,
+  isCheckingBestPlayer = false,
   sources,
   activeSourceId,
   onSelectSource,
@@ -134,19 +142,35 @@ export default function PlayerControlsBar({
 
       <div className="h-6 w-px bg-white/10 hidden md:block" />
 
-      {/* Torrent Button */}
-      <button
-        type="button"
-        onClick={onOpenTorrentModal}
-        className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer ${hasActiveTorrent
-          ? 'bg-indigo-600 border border-indigo-400 text-white'
-          : 'bg-indigo-600/15 hover:bg-indigo-600/30 border border-indigo-500/30 text-indigo-300 hover:text-white'
-          }`}
-        title="Buscar torrents via Webtor P2P"
-      >
-        <Magnet className="w-3.5 h-3.5 text-indigo-400" />
-        {hasActiveTorrent ? 'Trocar Torrent' : 'Torrent'}
-      </button>
+      {/* Best Player Auto-Switch Button */}
+      {sources.length > 1 && onSelectBestPlayer && (
+        <button
+          type="button"
+          onClick={onSelectBestPlayer}
+          disabled={isCheckingBestPlayer}
+          className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer bg-blue-600/20 hover:bg-blue-600/35 border border-blue-500/40 text-blue-300 hover:text-white disabled:opacity-60"
+          title="Testar e abrir automaticamente no próximo melhor player disponível"
+        >
+          <Sparkles className={`w-3.5 h-3.5 text-cyan-400 ${isCheckingBestPlayer ? 'animate-spin' : ''}`} />
+          {isCheckingBestPlayer ? 'Buscando...' : 'Melhor Player'}
+        </button>
+      )}
+
+      {/* Torrent Button (desativado em produção enquanto em manutenção) */}
+      {torrentEnabled && (
+        <button
+          type="button"
+          onClick={onOpenTorrentModal}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer ${hasActiveTorrent
+            ? 'bg-indigo-600 border border-indigo-400 text-white'
+            : 'bg-indigo-600/15 hover:bg-indigo-600/30 border border-indigo-500/30 text-indigo-300 hover:text-white'
+            }`}
+          title="Buscar torrents via Webtor P2P"
+        >
+          <Magnet className="w-3.5 h-3.5 text-indigo-400" />
+          {hasActiveTorrent ? 'Trocar Torrent' : 'Torrent'}
+        </button>
+      )}
 
       {/* Server Selector or Active Server Badge */}
       {sources.length > 1 ? (

@@ -78,7 +78,7 @@ Transformando o Anime House em um **Hub de Dados e Descoberta de Animes**:
 6. [x] **Command Palette Global (`Ctrl+K` / `Cmd+K`)**
    - Busca rápida acessível pelo atalho `Ctrl+K` na barra de navegação.
 7. [x] **Comparador de Temporadas e Estatísticas do Usuário (`/perfil`)**
-   - Implementado em `src/app/perfil/page.tsx` com `ActivityHeatmap.tsx`, `ProfileAchievements.tsx` e paginação unificada via `Pagination.tsx`.
+   - Refatorado em módulos (`src/components/profile/ProfileHeader.tsx`, `ProfileLibrary.tsx`, `ProfileStats.tsx`, `ProfileFavorites.tsx`) com **TanStack Query** (atualização otimista de episódios `+1 ep`), `ActivityHeatmap.tsx`, `ProfileAchievements.tsx`, gráficos Recharts, busca fuzzy (`Fuse.js`) e paginação unificada via `Pagination.tsx`.
 
 ---
 
@@ -95,8 +95,8 @@ Todos os repositórios abaixo são **públicos, legítimos e focados em metadado
    - Integrado em `src/lib/server/anime-mapping.ts` (~39.000 títulos), resolvendo AniList ↔ MAL ↔ TMDB ↔ IMDb ↔ Temporadas em memória sem depender de chave privada.
 4. [x] **Logos Oficiais de Streaming (SVG):** [`simple-icons/simple-icons`](https://github.com/simple-icons/simple-icons) e [`selfhst/icons`](https://github.com/selfhst/icons)
    - SVGs oficiais baixados para `public/logos/` (`crunchyroll.svg`, `netflix.svg`, `youtube.svg`, `bilibili.svg`, `hbomax.svg`, `appletv.svg`, `disney-plus.svg`, `amazon-prime-video.svg`, `hulu.svg`).
-5. [ ] **Dataset Offline de Referência:** [`manami-project/anime-offline-database`](https://github.com/manami-project/anime-offline-database)
-   - Referência estrutural de metadados e sinônimos de títulos (útil para busca multilíngue e fallback de metadados).
+5. [x] **Dataset Offline de Referência:** [`manami-project/anime-offline-database`](https://github.com/manami-project/anime-offline-database)
+   - Referência estrutural aplicada na expansão de sinônimos e apelidos de títulos em `SearchModal.tsx` (ex.: `snk`, `kny`, `jjk`, `tensura`, `bnha`).
 
 ### 🧱 UI, Componentes e Arquitetura Next.js
 5. **Componentes Acessíveis (Radix + Tailwind):** [`shadcn-ui/ui`](https://github.com/shadcn-ui/ui)
@@ -124,6 +124,7 @@ Todos os repositórios abaixo são **públicos, legítimos e focados em metadado
    - [x] Gráficos de notas (`AnimeScoreChart`), estatísticas multi-fonte (`MultiSourceStats`) e carregamento assíncrono com `<Suspense>` (`AnimeExtraSections.tsx`).
    - [x] Paginação padronizada sem sombra em todo o site (`src/components/ui/Pagination.tsx`).
    - [x] Correção de otimização de imagens na Vercel (`unoptimized: true`) e tratamento seguro em `MyAnimeListAPI.getMalDetails`.
+   - [x] Refatoração modular de `/perfil` (`src/components/profile/*`) e `/player/[id]/[ep]` (RSC + `PlayerClient.tsx`), otimização de SEO/CLS (`AdBanner.tsx`, `schema-dts`) e atualização de `/versoes` (v6.0).
 
 ---
 *Documento gerado para avaliação estratégica do projeto Anime House.*

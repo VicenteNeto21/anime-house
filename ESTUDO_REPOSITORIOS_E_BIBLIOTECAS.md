@@ -165,7 +165,7 @@ Referências selecionadas de **livros e artigos técnicos** para evoluir o códi
 | :--- | :--- | :--- |
 | ***A Philosophy of Software Design*** *(John Ousterhout)* | Redução de complexidade e módulos profundos com interfaces simples. | Manter `src/lib/` desacoplado da UI (ex.: `episode-mapper.ts`, `embeds.ts`, `ratelimit.ts`). |
 | ***Clean Code*** *(Robert C. Martin)* | Legibilidade, funções pequenas, nomes claros e tratamento de erros. | Padronização de componentes, validações e rotas `/api/*`. |
-| ***Refactoring (2ª ed.)*** *(Martin Fowler)* | Melhorar design de código existente sem quebrar comportamento. | Evolução incremental de páginas grandes (`/perfil`, `/player/[id]/[ep]`). |
+| ***Refactoring (2ª ed.)*** *(Martin Fowler)* | Melhorar design de código existente sem quebrar comportamento. | Refatoração modular aplicada em `/perfil` (`src/components/profile/*`) e `/player/[id]/[ep]` (RSC + `PlayerClient.tsx`). |
 | ***The Pragmatic Programmer (2ª ed.)*** *(Hunt & Thomas)* | DRY, ortogonalidade, automação e mentalidade de engenharia. | Reaproveitamento de helpers (`similarity.ts`, `anizip.ts`) em vez de duplicar lógica. |
 | ***Fundamentals of Software Architecture*** *(Richards & Ford)* | Trade-offs estruturais, fronteiras entre módulos e governança. | Separação clara entre Server Components (RSC), Client Islands e rotas Serverless. |
 | ***Designing Data-Intensive Applications (2ª ed.)*** *(Martin Kleppmann)* | Sistemas distribuídos, consistência, caches e processamento confiável. | Estratégia de cache em camadas (ISR + Redis/Upstash + TanStack Query + Serwist PWA). |
