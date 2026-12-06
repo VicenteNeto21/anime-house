@@ -43,7 +43,6 @@ jobs:
     needs: lint-and-typecheck
     env:
       NEXT_TELEMETRY_DISABLED: 1
-      NODE_ENV: production
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -58,4 +57,6 @@ jobs:
         run: npm ci
 
       - name: Build Application
+        env:
+          NODE_ENV: production
         run: npm run build
