@@ -14,6 +14,7 @@ import Footer from "@/components/layout/Footer";
 import CookieConsent from "@/components/layout/CookieConsent";
 import ConsoleEasterEgg from "@/components/ConsoleEasterEgg";
 import AdSenseScript from "@/components/ads/AdSenseScript";
+import GoogleTagScript from "@/components/analytics/GoogleTagScript";
 
 import { LibraryProvider } from "@/context/LibraryContext";
 import { Providers } from "@/components/Providers";
@@ -55,9 +56,11 @@ export default function RootLayout({
       <head>
         <link rel="dns-prefetch" href="https://graphql.anilist.co" />
         <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
+        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
       </head>
       <body className={`${sora.variable} ${archivoBlack.variable} min-h-screen flex flex-col`}>
         <AdSenseScript />
+        <GoogleTagScript />
         <Providers>
           <LibraryProvider>
             <ConsoleEasterEgg />
