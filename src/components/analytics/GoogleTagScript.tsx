@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Script from 'next/script';
 
-const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-PFCJ5SCG';
+const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-WWRJBPH4';
 
 export default function GoogleTagScript() {
   useEffect(() => {
@@ -23,7 +23,7 @@ export default function GoogleTagScript() {
     <Script
       id="google-tag-manager"
       src={`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(GTM_ID)}`}
-      strategy="lazyOnload"
+      strategy="afterInteractive"
     />
   );
 }
