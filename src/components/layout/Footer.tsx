@@ -10,7 +10,7 @@ export default function Footer() {
 
   return (
     <footer
-      className={`bg-slate-950 pt-16 pb-10 border-t pb-[env(safe-area-inset-bottom)] ${
+      className={`bg-slate-950 pt-12 sm:pt-16 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-10 border-t ${
         isChristmas ? 'border-emerald-500/20' : 'border-white/5'
       }`}
     >

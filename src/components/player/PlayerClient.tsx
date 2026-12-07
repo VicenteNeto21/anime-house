@@ -546,7 +546,7 @@ export default function PlayerClient({
       </div>
 
       <div
-        className={`container mx-auto px-4 lg:px-8 pt-20 pb-20 relative z-10 transition-all ${
+        className={`container mx-auto px-4 lg:px-8 pt-16 sm:pt-20 pb-24 lg:pb-20 relative z-10 transition-all ${
           isTheaterMode ? 'max-w-full px-2 lg:px-4' : ''
         }`}
       >
@@ -581,7 +581,7 @@ export default function PlayerClient({
               )}
 
             {/* Player Container */}
-            <div className="relative z-10 w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 group">
+            <div className="relative z-10 -mx-4 sm:mx-0 w-[calc(100%+2rem)] sm:w-full aspect-video bg-black rounded-none sm:rounded-2xl overflow-hidden border-y sm:border border-white/10 group">
               {displaySources.length === 0 ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-center">
                   <VideoOff className="w-8 h-8 text-slate-700 mx-auto mb-2" />

@@ -13,6 +13,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import MobileBottomNav from "@/components/layout/MobileBottomNav";
 import CookieConsent from "@/components/layout/CookieConsent";
 import ChristmasEdition from "@/components/layout/ChristmasEdition";
 import ConsoleEasterEgg from "@/components/ConsoleEasterEgg";
@@ -73,9 +74,10 @@ export default function RootLayout({
               {children}
             </main>
             <Footer />
+            <MobileBottomNav />
             <ChristmasEdition />
             <CookieConsent />
-            <Toaster theme="dark" position="bottom-right" richColors closeButton />
+            <Toaster theme="dark" position="bottom-right" mobileOffset={{ bottom: '80px' }} richColors closeButton />
             <Analytics />
             <SpeedInsights />
           </LibraryProvider>

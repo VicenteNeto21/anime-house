@@ -27,9 +27,11 @@ function SectionSkeleton() {
 
 function TrendingTopSkeleton() {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 md:gap-3 animate-pulse">
+    <div className="flex md:grid md:grid-cols-6 gap-3 overflow-x-auto md:overflow-visible hide-scrollbar snap-x snap-mandatory -mx-4 px-4 md:mx-0 md:px-0 animate-pulse">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="aspect-[2/3] bg-slate-800/60 rounded-xl" />
+        <div key={i} className="w-[42vw] max-w-[168px] shrink-0 snap-start md:w-auto md:max-w-none">
+          <div className="aspect-[2/3] bg-slate-800/60 rounded-xl" />
+        </div>
       ))}
     </div>
   );
@@ -41,9 +43,14 @@ async function TrendingTopGrid() {
     .slice(0, 6);
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 md:gap-3">
+    <div className="flex md:grid md:grid-cols-6 gap-3 overflow-x-auto md:overflow-visible hide-scrollbar snap-x snap-mandatory -mx-4 px-4 md:mx-0 md:px-0">
       {trending.map((anime, index) => (
-        <AnimeCard key={anime.id} anime={anime} priority={index < 6} />
+        <div
+          key={anime.id}
+          className="w-[42vw] max-w-[168px] shrink-0 snap-start md:w-auto md:max-w-none"
+        >
+          <AnimeCard anime={anime} priority={index < 3} />
+        </div>
       ))}
     </div>
   );
@@ -55,7 +62,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
 
   return (
     <div className="flex flex-col min-h-screen pt-4">
-      <section className="container mx-auto px-4 lg:px-8 mb-8">
+      <section className="container mx-auto px-4 lg:px-8 mb-6 md:mb-8">
+        <div className="flex items-center justify-between mb-3 md:hidden">
+          <div className="flex items-center gap-2">
+            <span className="w-1 h-4 bg-blue-500 rounded-full" />
+            <h2 className="text-sm font-black uppercase tracking-tight text-white">
+              Em Alta Agora
+            </h2>
+          </div>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            Deslize →
+          </span>
+        </div>
         <Suspense fallback={<TrendingTopSkeleton />}>
           <TrendingTopGrid />
         </Suspense>

@@ -195,7 +195,7 @@ export default function ListFilters({ genres }: ListFiltersProps) {
             placeholder="Pesquisar anime por nome..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-transparent border-none py-3 text-sm font-medium text-white focus:outline-none placeholder:text-slate-500"
+            className="w-full bg-transparent border-none py-3 text-base sm:text-sm font-medium text-white focus:outline-none placeholder:text-slate-500"
             aria-label="Pesquisar anime por nome"
           />
           {searchTerm && (
@@ -205,7 +205,7 @@ export default function ListFilters({ genres }: ListFiltersProps) {
                 setSearchTerm('');
                 updateFilters('search', '');
               }}
-              className="shrink-0 p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              className="shrink-0 w-9 h-9 flex items-center justify-center rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               aria-label="Limpar pesquisa"
             >
               <X className="w-3.5 h-3.5" />
@@ -260,7 +260,7 @@ export default function ListFilters({ genres }: ListFiltersProps) {
       </div>
 
       {/* Quick Filters */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1 -mx-1 px-1 sm:flex-wrap sm:overflow-visible sm:pb-0 sm:mx-0 sm:px-0">
         {quickTags.map((tag) => {
           const isActive = filters[tag.key as keyof typeof filters] === tag.value;
           const IconComp = tag.icon;
@@ -269,7 +269,7 @@ export default function ListFilters({ genres }: ListFiltersProps) {
               key={tag.label}
               type="button"
               onClick={() => updateFilters(tag.key, isActive ? '' : tag.value)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider border transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 shrink-0 min-h-[38px] px-3.5 py-2 rounded-full text-[10px] font-black uppercase tracking-wider border transition-colors cursor-pointer ${
                 isActive
                   ? 'bg-blue-600 border-blue-500 text-white'
                   : 'bg-slate-900 border-white/10 text-slate-400 hover:text-white hover:border-white/20'
@@ -285,7 +285,7 @@ export default function ListFilters({ genres }: ListFiltersProps) {
           <button
             type="button"
             onClick={clearAllFilters}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer sm:ml-1"
+            className="inline-flex items-center gap-1.5 shrink-0 min-h-[38px] px-3.5 py-2 rounded-full text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer sm:ml-1"
           >
             <RotateCcw className="w-3 h-3" />
             Limpar filtros
@@ -296,7 +296,7 @@ export default function ListFilters({ genres }: ListFiltersProps) {
           type="button"
           onClick={handleSurpriseMe}
           disabled={isSpinningRandom}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-indigo-300 hover:text-white transition-colors cursor-pointer ml-auto disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 shrink-0 min-h-[38px] px-3.5 py-2 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-indigo-300 hover:text-white transition-colors cursor-pointer ml-auto disabled:opacity-60"
           title="Sortear um anime aleatório respeitando os filtros atuais"
         >
           <Dices className={`w-3.5 h-3.5 ${isSpinningRandom ? 'animate-spin' : ''}`} />

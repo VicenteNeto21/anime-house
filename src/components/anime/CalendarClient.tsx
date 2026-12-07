@@ -80,9 +80,9 @@ export default function CalendarClient({ schedules }: { schedules: AiringSchedul
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 w-full md:w-auto">
           {/* Pílulas dos dias */}
-          <div className="flex items-center gap-1 bg-slate-900/80 border border-white/10 p-1 rounded-xl overflow-x-auto scrollbar-none">
+          <div className="flex items-center gap-1 bg-slate-900/80 border border-white/10 p-1 rounded-xl overflow-x-auto hide-scrollbar w-full md:w-auto">
             {orderedDays.map((day) => {
               const isSelected = activeDay === day.value;
               return (
@@ -134,8 +134,8 @@ export default function CalendarClient({ schedules }: { schedules: AiringSchedul
 
       {/* Carrossel de Lançamentos */}
       <div className="rounded-2xl bg-slate-900/35 border border-white/5 overflow-hidden">
-        <div ref={emblaRef} className="p-4 overflow-hidden">
-          <div className="flex gap-4">
+        <div ref={emblaRef} className="p-3 sm:p-4 overflow-hidden">
+          <div className="flex gap-3 sm:gap-4">
             {filteredSchedules.length > 0 ? (
               filteredSchedules.map((item) => {
                 const isReleased = now > 0 && item.airingAt * 1000 <= now;
@@ -148,7 +148,7 @@ export default function CalendarClient({ schedules }: { schedules: AiringSchedul
                   <Link
                     key={item.id}
                     href={isReleased ? `/player/${item.media.id}/${item.episode}` : `/anime/${item.media.id}`}
-                    className="flex-none w-36 sm:w-40 group"
+                    className="flex-none w-32 sm:w-40 group"
                   >
                     <div className="relative aspect-[2/3] rounded-xl overflow-hidden border border-white/10 group-hover:border-blue-500/45 mb-2 bg-slate-900 transition-colors">
                       <Image

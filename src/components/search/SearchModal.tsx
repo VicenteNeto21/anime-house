@@ -17,6 +17,8 @@ import {
   Newspaper,
   User,
   X,
+  Gift,
+  Settings,
 } from 'lucide-react';
 
 interface SearchModalProps {
@@ -53,6 +55,8 @@ const QUICK_ROUTES = [
   { href: '/generos', label: 'Explorar Gêneros', icon: Tags },
   { href: '/noticias', label: 'Portal de Notícias', icon: Newspaper },
   { href: '/perfil', label: 'Minha Biblioteca', icon: User },
+  { href: '/natal', label: 'Natal & Ano Novo', icon: Gift },
+  { href: '/configuracoes', label: 'Configurações', icon: Settings },
 ];
 
 const QUICK_GENRES = ['Action', 'Romance', 'Fantasy', 'Comedy', 'Sci-Fi', 'Drama'];
@@ -94,11 +98,17 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isOpen, onClose]);
 
   const navigateTo = (href: string) => {
@@ -110,7 +120,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-lg flex items-start justify-center pt-20 sm:pt-28 px-4"
+      className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-lg flex items-start justify-center pt-3 sm:pt-24 px-3 sm:px-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -133,24 +143,32 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
               value={query}
               onValueChange={setQuery}
               placeholder="Buscar animes, apelidos (ex: snk, jjk) ou navegar..."
-              className="w-full bg-transparent border-none text-sm sm:text-base text-white placeholder:text-slate-500 focus:outline-none"
+              className="w-full bg-transparent border-none text-base text-white placeholder:text-slate-500 focus:outline-none"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Limpar busca"
-                className="p-1 text-slate-400 hover:text-white cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-white cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fechar busca"
+              className="sm:hidden flex items-center justify-center w-9 h-9 rounded-lg bg-white/5 text-slate-300 hover:text-white cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
             <kbd className="hidden sm:inline-flex px-2 py-0.5 text-[10px] font-bold text-slate-400 bg-slate-800 border border-white/10 rounded-md">
               ESC
             </kbd>
           </div>
 
-          <Command.List className="max-h-[62vh] overflow-y-auto p-3 space-y-4">
+          <Command.List className="max-h-[75dvh] sm:max-h-[62vh] overflow-y-auto overscroll-contain p-3 space-y-4">
             {query.trim() && !loading && results.length === 0 && (
               <Command.Empty className="py-10 text-center text-sm text-slate-500">
                 Nenhum anime encontrado para &ldquo;{query}&rdquo;.
@@ -208,7 +226,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                           key={item.href}
                           value={item.label}
                           onSelect={() => navigateTo(item.href)}
-                          className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/[0.02] border border-white/5 data-[selected=true]:bg-blue-600/15 data-[selected=true]:border-blue-500/40 hover:bg-white/5 text-xs font-bold text-slate-200 cursor-pointer transition-colors"
+                          className="flex items-center gap-3 min-h-[44px] px-3 py-2.5 rounded-xl bg-white/[0.02] border border-white/5 data-[selected=true]:bg-blue-600/15 data-[selected=true]:border-blue-500/40 hover:bg-white/5 text-xs font-bold text-slate-200 cursor-pointer transition-colors"
                         >
                           <Icon className="w-4 h-4 text-blue-400 shrink-0" />
                           <span>{item.label}</span>
@@ -230,7 +248,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                         onSelect={() =>
                           navigateTo(`/lista?genre=${encodeURIComponent(genre)}`)
                         }
-                        className="px-3 py-1.5 rounded-lg bg-slate-800/80 border border-white/5 data-[selected=true]:bg-blue-600 data-[selected=true]:text-white hover:bg-slate-700 text-xs font-semibold text-slate-300 cursor-pointer transition-colors"
+                        className="inline-flex items-center min-h-[38px] px-3.5 py-2 rounded-lg bg-slate-800/80 border border-white/5 data-[selected=true]:bg-blue-600 data-[selected=true]:text-white hover:bg-slate-700 text-xs font-semibold text-slate-300 cursor-pointer transition-colors"
                       >
                         {genre}
                       </Command.Item>

@@ -67,7 +67,7 @@ export default function Pagination({
   const canGoNext = hasNextPage || (totalPages ? safeCurrent < totalPages : false);
 
   const navBtnBase =
-    'h-10 px-3 rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold border transition-colors';
+    'h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold border transition-colors';
   const navBtnActive =
     'bg-slate-900/90 border-white/10 text-slate-300 hover:bg-slate-800 hover:text-white hover:border-white/20 cursor-pointer';
   const navBtnDisabled =
@@ -136,7 +136,7 @@ export default function Pagination({
               <span
                 key={item}
                 aria-hidden="true"
-                className="w-9 h-10 flex items-center justify-center text-slate-500 select-none"
+                className="w-6 sm:w-9 h-9 sm:h-10 flex items-center justify-center text-slate-500 select-none"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </span>
@@ -144,7 +144,7 @@ export default function Pagination({
           }
 
           const isActive = item === safeCurrent;
-          const pageClasses = `min-w-10 h-10 px-3 rounded-xl flex items-center justify-center text-xs font-bold tabular-nums border transition-colors ${
+          const pageClasses = `min-w-8 sm:min-w-10 h-9 sm:h-10 px-2 sm:px-3 rounded-xl flex items-center justify-center text-xs font-bold tabular-nums border transition-colors ${
             isActive
               ? 'bg-blue-600 border-blue-500 text-white'
               : 'bg-slate-900/90 border-white/10 text-slate-400 hover:bg-slate-800 hover:text-white hover:border-white/20 cursor-pointer'

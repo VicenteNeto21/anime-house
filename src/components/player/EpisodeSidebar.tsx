@@ -73,10 +73,11 @@ export default function EpisodeSidebar({
             <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <input
               type="text"
+              inputMode="numeric"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Ir para episódio..."
-              className="w-full bg-transparent border-none text-xs font-medium text-white placeholder:text-slate-500 focus:outline-none"
+              className="w-full bg-transparent border-none text-base sm:text-xs font-medium text-white placeholder:text-slate-500 focus:outline-none"
               aria-label="Buscar número do episódio"
             />
             {searchQuery && (
@@ -94,13 +95,13 @@ export default function EpisodeSidebar({
 
         {/* Paginação por blocos de 50 episódios */}
         {chunks.length > 0 && !searchQuery && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 hide-scrollbar">
             {chunks.map((c) => (
               <button
                 key={c.idx}
                 type="button"
                 onClick={() => setSelectedChunk(c.idx)}
-                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap border transition-colors cursor-pointer ${
+                className={`min-h-[36px] px-3 py-1.5 shrink-0 rounded-lg text-[10px] font-bold whitespace-nowrap border transition-colors cursor-pointer ${
                   selectedChunk === c.idx
                     ? 'bg-blue-600 border-blue-500 text-white'
                     : 'bg-white/[0.03] border-white/5 text-slate-400 hover:text-white'
@@ -114,7 +115,7 @@ export default function EpisodeSidebar({
       </div>
 
       {/* Episode List */}
-      <div className="flex flex-col gap-1 max-h-[560px] overflow-y-auto p-2 custom-scrollbar">
+      <div className="flex flex-col gap-1 max-h-[380px] lg:max-h-[560px] overflow-y-auto overscroll-contain p-2 custom-scrollbar">
         {visibleEps.map((epNum) => {
           const isActive = epNum === currentEp;
           const epData = anime.streamingEpisodes?.[epNum - 1];
@@ -126,7 +127,7 @@ export default function EpisodeSidebar({
             <Link
               key={epNum}
               href={`/player/${id}/${epNum}`}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-colors ${
+              className={`flex items-center gap-3 min-h-[52px] px-3 py-2.5 rounded-xl border transition-colors ${
                 isActive
                   ? 'bg-blue-600/15 border-blue-500/40'
                   : 'bg-transparent border-transparent hover:bg-white/[0.04] hover:border-white/5'

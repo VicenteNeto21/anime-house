@@ -198,7 +198,7 @@ export default function PlayerControlsBar({
                 onClick={onCloseServerMenu}
                 aria-hidden="true"
               />
-              <div className="fixed inset-x-3 bottom-4 sm:absolute sm:inset-x-auto sm:bottom-full sm:mb-2 sm:left-0 sm:w-64 bg-slate-900 border border-white/10 rounded-2xl py-2 z-50 max-h-[65vh] sm:max-h-80 overflow-y-auto shadow-2xl">
+              <div className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:absolute sm:inset-x-auto sm:bottom-full sm:mb-2 sm:left-0 sm:w-64 bg-slate-900 border border-white/10 rounded-2xl py-2 z-50 max-h-[65vh] sm:max-h-80 overflow-y-auto shadow-2xl">
               <div className="px-3 py-2 border-b border-white/5">
                 <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
                   Selecionar Servidor

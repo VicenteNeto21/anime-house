@@ -79,24 +79,24 @@ export default function EpisodeCard({ anime, hideIfCompleted = false }: EpisodeC
         )}
 
         {/* Top Badges */}
-        <div className="absolute top-2 left-2 flex gap-1 z-20">
-          <div className="px-1.5 py-0.5 bg-black/60 backdrop-blur-md rounded flex items-center gap-1 border border-white/10">
+        <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 flex gap-1 z-20">
+          <div className="px-1.5 py-0.5 bg-black/70 backdrop-blur-md rounded flex items-center gap-1 border border-white/10">
             <Clock className="w-2.5 h-2.5 text-white/70" />
-            <span className="text-[9px] font-black text-white uppercase">{formatReleaseTime(anime.airingAt)}</span>
+            <span className="text-[8px] sm:text-[9px] font-black text-white uppercase">{formatReleaseTime(anime.airingAt)}</span>
           </div>
           {isWatched && (
             <div className="px-1.5 py-0.5 bg-emerald-600/90 backdrop-blur-md rounded flex items-center gap-1 border border-emerald-500/30 shadow-lg shadow-emerald-600/20">
               <Check className="w-2.5 h-2.5 text-white" />
-              <span className="text-[9px] font-black text-white uppercase">Visto</span>
+              <span className="text-[8px] sm:text-[9px] font-black text-white uppercase">Visto</span>
             </div>
           )}
         </div>
 
-        <div className="absolute top-2 right-2 flex gap-1 z-20">
-          <span className="px-1.5 py-0.5 bg-blue-600/90 text-[9px] font-black rounded text-white uppercase">
+        <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 flex gap-1 z-20">
+          <span className="px-1.5 py-0.5 bg-blue-600/90 text-[8px] sm:text-[9px] font-black rounded text-white uppercase">
             LEG
           </span>
-          <span className="px-1.5 py-0.5 bg-[#3b82f6] text-[9px] font-black rounded text-white uppercase">
+          <span className="hidden sm:inline-flex px-1.5 py-0.5 bg-[#3b82f6] text-[9px] font-black rounded text-white uppercase">
             FULL HD
           </span>
         </div>
@@ -115,11 +115,11 @@ export default function EpisodeCard({ anime, hideIfCompleted = false }: EpisodeC
         )}
       </div>
       
-      <div className="py-3 px-1">
-        <h3 className={`font-bold text-[13px] leading-tight line-clamp-1 group-hover:text-blue-400 transition-colors duration-300 ${isWatched ? 'text-emerald-400' : 'text-slate-100'}`}>
+      <div className="pt-2 pb-1 sm:py-3 px-0.5 sm:px-1">
+        <h3 className={`font-bold text-xs sm:text-[13px] leading-snug line-clamp-2 group-hover:text-blue-400 transition-colors duration-300 ${isWatched ? 'text-emerald-400' : 'text-slate-100'}`}>
           {anime.title}
         </h3>
-        <p className={`text-[10px] font-black mt-1 uppercase tracking-widest ${isWatched ? 'text-emerald-500/60' : 'text-slate-500'}`}>
+        <p className={`text-[10px] font-black mt-1 uppercase tracking-wider sm:tracking-widest ${isWatched ? 'text-emerald-500/60' : 'text-slate-500'}`}>
           EPISÓDIO {currentEp}
         </p>
       </div>

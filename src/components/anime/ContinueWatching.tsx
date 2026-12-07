@@ -375,7 +375,7 @@ export default function ContinueWatching() {
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">
             <span className="w-1 h-5 bg-blue-500 rounded-full" />
-            <h2 className="text-lg sm:text-xl font-black uppercase tracking-tight text-white">
+            <h2 className="text-[15px] sm:text-xl font-black uppercase tracking-tight text-white">
               Continuar Assistindo
             </h2>
           </div>
@@ -384,7 +384,7 @@ export default function ContinueWatching() {
             <button
               type="button"
               onClick={() => scroll('left')}
-              className="w-9 h-9 flex items-center justify-center bg-slate-900/70 hover:bg-slate-800 border border-white/10 rounded-xl transition-colors cursor-pointer"
+              className="hidden sm:flex w-9 h-9 items-center justify-center bg-slate-900/70 hover:bg-slate-800 border border-white/10 rounded-xl transition-colors cursor-pointer"
               aria-label="Rolar para esquerda"
             >
               <ChevronLeft className="w-4 h-4 text-slate-300" />
@@ -392,7 +392,7 @@ export default function ContinueWatching() {
             <button
               type="button"
               onClick={() => scroll('right')}
-              className="w-9 h-9 flex items-center justify-center bg-slate-900/70 hover:bg-slate-800 border border-white/10 rounded-xl transition-colors cursor-pointer"
+              className="hidden sm:flex w-9 h-9 items-center justify-center bg-slate-900/70 hover:bg-slate-800 border border-white/10 rounded-xl transition-colors cursor-pointer"
               aria-label="Rolar para direita"
             >
               <ChevronRight className="w-4 h-4 text-slate-300" />
@@ -415,7 +415,7 @@ export default function ContinueWatching() {
         </div>
 
         <div ref={emblaRef} className="overflow-hidden">
-          <div className="flex gap-4">
+          <div className="flex gap-3 sm:gap-4">
             {history.map((item) => {
               const resumeLabel = formatWatchTime(item.resumeTime);
               const progress =
@@ -429,7 +429,7 @@ export default function ContinueWatching() {
               return (
                 <div
                   key={`${item.id}-${item.episode}`}
-                  className="group relative flex-none w-[240px] sm:w-[290px] aspect-[16/9] rounded-2xl overflow-hidden bg-slate-900 border border-white/10 hover:border-blue-500/50 transition-colors snap-start"
+                  className="group relative flex-none w-[225px] sm:w-[290px] aspect-[16/9] rounded-2xl overflow-hidden bg-slate-900 border border-white/10 hover:border-blue-500/50 transition-colors snap-start"
                 >
                   <Link
                     href={`/player/${item.id}-${AniListAPI.slugify(item.title)}/${item.episode}`}
@@ -491,7 +491,7 @@ export default function ContinueWatching() {
                     onClick={(e) => handleRemoveItem(e, item.id)}
                     aria-label={`Remover ${item.title} de Continuar Assistindo`}
                     title="Remover do histórico"
-                    className="absolute top-2.5 right-2.5 z-30 w-7 h-7 rounded-lg bg-black/75 hover:bg-red-600 border border-white/15 text-slate-300 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                    className="absolute top-2.5 right-2.5 z-30 w-8 h-8 sm:w-7 sm:h-7 rounded-lg bg-black/75 hover:bg-red-600 border border-white/15 text-slate-300 hover:text-white flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>

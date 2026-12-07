@@ -91,7 +91,7 @@ export default function ChristmasEdition() {
 
       {/* Card discreto no canto */}
       {!bannerDismissed && (
-        <div className="fixed bottom-4 left-4 z-40 max-w-xs sm:max-w-sm">
+        <div className="hidden lg:block fixed bottom-4 left-4 z-40 max-w-xs sm:max-w-sm">
           <div className="relative overflow-hidden rounded-2xl bg-[#0b1222]/90 backdrop-blur-md border border-emerald-500/25 shadow-2xl px-4 py-3 pr-9">
             <div aria-hidden="true" className="flex items-center gap-2 mb-1.5">
               {Array.from({ length: 10 }).map((_, idx) => (

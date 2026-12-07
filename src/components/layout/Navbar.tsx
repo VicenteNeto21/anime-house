@@ -21,21 +21,11 @@ import {
   Settings,
   LogOut,
   LogIn,
-  Menu,
-  X,
-  Home,
-  Newspaper,
-  List,
-  Tags,
-  Calendar,
-  Camera,
-  Gift,
 } from 'lucide-react';
 
 export default function Navbar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
 
   const { data: session, status } = useSession();
@@ -56,20 +46,10 @@ export default function Navbar() {
   );
 
   useEffect(() => {
-    if (!mobileMenuOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [mobileMenuOpen]);
+    const onOpenSearch = () => setIsSearchOpen(true);
+    window.addEventListener('ah:open-search', onOpenSearch);
+    return () => window.removeEventListener('ah:open-search', onOpenSearch);
+  }, []);
 
   const handleLogout = async () => {
     await signOut({ callbackUrl: '/' });
@@ -83,19 +63,6 @@ export default function Navbar() {
     { href: '/calendario', label: 'Calendário' },
     { href: '/buscar-cena', label: 'Buscar Cena' },
     { href: '/natal', label: 'Natal & Ano Novo' },
-  ];
-
-  const mobileNavLinks = [
-    { href: '/', label: 'Início', icon: Home },
-    { href: '/noticias', label: 'Notícias', icon: Newspaper },
-    { href: '/lista', label: 'Lista de Animes', icon: List },
-    { href: '/generos', label: 'Gêneros', icon: Tags },
-    { href: '/calendario', label: 'Calendário', icon: Calendar },
-    { href: '/buscar-cena', label: 'Buscar Cena', icon: Camera },
-    { href: '/natal', label: 'Natal & Ano Novo', icon: Gift },
-    ...(user
-      ? [{ href: '/perfil', label: 'Meu Perfil', icon: User }]
-      : [{ href: '/login', label: 'Entrar / Criar Conta', icon: LogIn }]),
   ];
 
   return (
@@ -166,11 +133,11 @@ export default function Navbar() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-4 md:gap-5 shrink-0">
-            <div className="flex items-center gap-1 sm:gap-3 md:border-r border-white/10 md:pr-4">
+          <div className="flex items-center gap-2 sm:gap-4 md:gap-5 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-3 lg:border-r border-white/10 lg:pr-4">
               <button
                 onClick={() => setIsSearchOpen(true)}
-                className="flex items-center justify-center sm:justify-start gap-2 w-10 h-10 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+                className="hidden lg:flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
                 aria-label="Abrir busca de animes (Ctrl+K)"
               >
                 <Search className="w-4 h-4" />
@@ -261,40 +228,9 @@ export default function Navbar() {
                 <span>Entrar</span>
               </ButtonLink>
             )}
-
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
-              aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
           </div>
         </div>
       </nav>
-
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-[99] bg-[#0a0f1c]/98 backdrop-blur-xl lg:hidden overflow-y-auto">
-          <div className="flex flex-col items-center justify-center min-h-full gap-4 px-6 pt-20 pb-10">
-            {mobileNavLinks.map((link) => {
-              const IconComp = link.icon;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-4 min-h-[44px] px-4 py-2 text-lg font-black uppercase tracking-widest transition-colors ${
-                    pathname === link.href ? 'text-[#3b82f6]' : 'text-slate-300 hover:text-blue-400'
-                  }`}
-                >
-                  <IconComp className="w-5 h-5 text-blue-500" />
-                  {link.label}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {isSearchOpen && (
         <SearchModal

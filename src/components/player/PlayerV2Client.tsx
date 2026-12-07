@@ -426,7 +426,7 @@ export default function PlayerV2Client({
 
       {/* PALCO FULL-WIDTH DO VÍDEO + CONTROLES */}
       <div
-        className={`container mx-auto px-4 lg:px-8 pt-20 pb-20 relative z-10 space-y-6 ${
+        className={`container mx-auto px-4 lg:px-8 pt-16 sm:pt-20 pb-24 lg:pb-20 relative z-10 space-y-6 ${
           isTheaterMode ? 'max-w-full px-2 lg:px-4' : ''
         }`}
       >
@@ -461,7 +461,7 @@ export default function PlayerV2Client({
               />
             )}
 
-          <div className="relative z-10 w-full aspect-video max-h-[78vh] bg-black rounded-2xl overflow-hidden border border-white/10">
+          <div className="relative z-10 -mx-4 sm:mx-0 w-[calc(100%+2rem)] sm:w-full aspect-video max-h-[78vh] bg-black rounded-none sm:rounded-2xl overflow-hidden border-y sm:border border-white/10">
             {sources.length === 0 ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-center">
                 <VideoOff className="w-8 h-8 text-slate-700 mx-auto mb-2" />

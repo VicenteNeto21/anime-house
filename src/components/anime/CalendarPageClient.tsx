@@ -201,7 +201,7 @@ export default function CalendarPageClient({
   }, [filteredSchedules]);
 
   return (
-    <main className="container mx-auto px-4 lg:px-8 pt-24 pb-20">
+    <main className="container mx-auto px-4 lg:px-8 pt-20 sm:pt-24 pb-24 lg:pb-20">
       <div className="mb-5">
         <Breadcrumbs items={[{ label: 'Calendário' }]} />
       </div>
@@ -278,7 +278,7 @@ export default function CalendarPageClient({
       </section>
 
       {/* Seletor de Dias com Data Real */}
-      <div className="grid grid-cols-7 gap-2 mb-6 overflow-x-auto">
+      <div className="flex md:grid md:grid-cols-7 gap-2 mb-6 overflow-x-auto hide-scrollbar snap-x snap-mandatory pb-1 -mx-4 px-4 md:mx-0 md:px-0">
         {days.map((day) => {
           const isToday = new Date().getDay() === day.value;
           const isSelected = activeDay === day.value;
@@ -288,7 +288,7 @@ export default function CalendarPageClient({
             <button
               key={day.value}
               onClick={() => setActiveDay(day.value)}
-              className={`min-w-[82px] py-3 px-2 rounded-2xl border transition-all flex flex-col items-center justify-center gap-1 cursor-pointer ${
+              className={`shrink-0 snap-start min-w-[78px] md:min-w-0 py-3 px-2 rounded-2xl border transition-all flex flex-col items-center justify-center gap-1 cursor-pointer ${
                 isSelected
                   ? 'bg-blue-600 border-blue-400 text-white shadow-lg shadow-blue-600/20'
                   : 'bg-slate-900/50 border-white/5 text-slate-400 hover:text-white hover:bg-slate-900 hover:border-white/15'
@@ -322,7 +322,7 @@ export default function CalendarPageClient({
 
       {/* Barra de Controles: Filtros + Busca + Modo de Visualização */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-8 bg-slate-900/40 border border-white/5 p-3 rounded-2xl">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5 sm:flex-wrap">
           {(
             [
               { id: 'all', label: 'Todos' },
@@ -337,7 +337,7 @@ export default function CalendarPageClient({
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-colors cursor-pointer ${
+                className={`shrink-0 min-h-[38px] whitespace-nowrap px-3 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-colors cursor-pointer ${
                   active
                     ? 'bg-blue-600 text-white'
                     : 'text-slate-400 hover:text-white hover:bg-white/5'
@@ -358,7 +358,7 @@ export default function CalendarPageClient({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filtrar anime..."
               aria-label="Buscar anime no calendário"
-              className="w-full bg-transparent text-xs text-white placeholder:text-slate-500 focus:outline-none"
+              className="w-full bg-transparent text-base sm:text-xs text-white placeholder:text-slate-500 focus:outline-none"
             />
           </div>
 
