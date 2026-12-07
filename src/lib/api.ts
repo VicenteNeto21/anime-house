@@ -453,6 +453,26 @@ export const AniListAPI = {
     return (data?.Page?.media || []).map((m: any) => this.mapAniListToInternal(m)).filter(Boolean);
   },
 
+  async getByIds(ids: number[]): Promise<Anime[]> {
+    if (!ids || ids.length === 0) return [];
+    const gql = `
+    query ($ids: [Int]) {
+      Page (perPage: 50) {
+        media (id_in: $ids, type: ANIME, isAdult: false) {
+          id title { romaji english } coverImage { extraLarge large } bannerImage
+          description averageScore season seasonYear episodes status format genres
+          startDate { year }
+        }
+      }
+    }`;
+    const data = await this.query(gql, { ids });
+    const mapped = (data?.Page?.media || [])
+      .map((m: any) => this.mapAniListToInternal(m))
+      .filter(Boolean) as Anime[];
+    const orderMap = new Map(ids.map((id, idx) => [id, idx]));
+    return mapped.sort((a, b) => (orderMap.get(Number(a.id)) ?? 999) - (orderMap.get(Number(b.id)) ?? 999));
+  },
+
   async getRecent(page = 1, perPage = 20): Promise<{ animes: Anime[], pageInfo: any }> {
     const gql = `
     query ($page: Int, $perPage: Int) {
@@ -688,11 +708,12 @@ export const AniListAPI = {
   },
 
   async browse(filters: any = {}): Promise<{ media: Anime[], pageInfo: any }> {
-    const { page = 1, perPage = 24, genre, year, season, sort = 'TRENDING_DESC', search, status } = filters;
+    const { page = 1, perPage = 24, genre, year, season, sort = 'TRENDING_DESC', search, status, format } = filters;
 
     const variables: any = { page, perPage };
-    if (genre) variables.genre = genre;
+    if (genre && genre.toLowerCase() !== 'hentai') variables.genre = genre;
     if (year) variables.year = year;
+    if (format) variables.format = format;
 
     // Validar se o season é um MediaSeason válido para evitar erros de query
     const validSeasons = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
@@ -704,10 +725,10 @@ export const AniListAPI = {
     variables.sort = Array.isArray(sort) ? sort : [sort];
 
     const gql = `
-    query ($page: Int, $perPage: Int, $genre: String, $year: Int, $season: MediaSeason, $sort: [MediaSort], $search: String, $status: MediaStatus) {
+    query ($page: Int, $perPage: Int, $genre: String, $year: Int, $season: MediaSeason, $sort: [MediaSort], $search: String, $status: MediaStatus, $format: MediaFormat) {
       Page (page: $page, perPage: $perPage) {
         pageInfo { total currentPage lastPage hasNextPage }
-        media (type: ANIME, isAdult: false, genre: $genre, seasonYear: $year, season: $season, sort: $sort, search: $search, status: $status) {
+        media (type: ANIME, isAdult: false, genre: $genre, seasonYear: $year, season: $season, sort: $sort, search: $search, status: $status, format: $format) {
           id title { romaji english } coverImage { extraLarge large } bannerImage
           description averageScore season seasonYear episodes status format genres
           startDate { year }
@@ -726,7 +747,8 @@ export const AniListAPI = {
   async getGenres(): Promise<string[]> {
     const gql = `query { GenreCollection }`;
     const data = await this.query(gql, {});
-    return data?.GenreCollection || [];
+    const list: string[] = data?.GenreCollection || [];
+    return list.filter((g) => g.toLowerCase() !== 'hentai');
   },
 
   async getGenreStats(genre: string): Promise<{ total: number, topMedia: Anime | null }> {

@@ -6,7 +6,7 @@ import { WatchHistory, HistoryItem } from '@/lib/history';
 import { AniListAPI } from '@/lib/api';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, RefreshCw, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play, X, Clock } from 'lucide-react';
 
 type ResumeSnapshot = {
   time: number;
@@ -224,6 +224,8 @@ export default function ContinueWatching() {
   });
   const historyRef = useRef<HistoryItem[]>([]);
   const loadingRef = useRef(false);
+  const fetchedEpThumbsRef = useRef<Set<string>>(new Set());
+  const [epThumbs, setEpThumbs] = useState<Record<string, string>>({});
 
   const loadHistory = useCallback(async (currentPage: number, append = false) => {
     if (loadingRef.current) return;
@@ -315,6 +317,36 @@ export default function ContinueWatching() {
     };
   }, [loadHistory]);
 
+  // Busca a capa específica do episódio atual via /api/anizip (limitado aos 6 primeiros para evitar sobrecarga)
+  useEffect(() => {
+    const targets = history.slice(0, 6).filter((item) => {
+      const key = `${item.id}:${item.episode}`;
+      return !fetchedEpThumbsRef.current.has(key);
+    });
+    if (targets.length === 0) return;
+
+    let cancelled = false;
+    targets.forEach((item) => {
+      const key = `${item.id}:${item.episode}`;
+      fetchedEpThumbsRef.current.add(key);
+
+      fetch(`/api/anizip?anilistId=${item.id}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { episodes?: Array<{ episodeNumber: number; thumbnail?: string }> } | null) => {
+          if (cancelled || !data?.episodes) return;
+          const match = data.episodes.find((ep) => ep.episodeNumber === item.episode);
+          if (match?.thumbnail) {
+            setEpThumbs((prev) => ({ ...prev, [key]: match.thumbnail! }));
+          }
+        })
+        .catch(() => {});
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [history]);
+
   const scroll = (direction: 'left' | 'right') => {
     if (!emblaApi) return;
     if (direction === 'left') {
@@ -324,41 +356,57 @@ export default function ContinueWatching() {
     }
   };
 
+  const handleRemoveItem = (e: React.MouseEvent, animeId: string | number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    WatchHistory.remove(animeId);
+    clearLocalProgressForAnime(animeId);
+    const next = historyRef.current.filter((h) => String(h.id) !== String(animeId));
+    historyRef.current = next;
+    setHistory(next);
+    window.dispatchEvent(new CustomEvent('ah-history-update'));
+  };
+
   if (history.length === 0 && !loading) return null;
 
   return (
-    <section className="py-10">
+    <section className="py-6">
       <div className="container mx-auto px-4 lg:px-8">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">
-            <div className="w-1.5 h-8 bg-blue-600 rounded-full" />
-            <h2 className="text-2xl font-black uppercase tracking-tighter">Continuar Assistindo</h2>
+            <span className="w-1 h-5 bg-blue-500 rounded-full" />
+            <h2 className="text-lg sm:text-xl font-black uppercase tracking-tight text-white">
+              Continuar Assistindo
+            </h2>
           </div>
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => scroll('left')}
-              className="w-10 h-10 flex items-center justify-center bg-slate-900/50 hover:bg-slate-800 border border-white/5 rounded-xl transition-all group"
+              className="w-9 h-9 flex items-center justify-center bg-slate-900/70 hover:bg-slate-800 border border-white/10 rounded-xl transition-colors cursor-pointer"
               aria-label="Rolar para esquerda"
             >
-              <ChevronLeft className="w-4 h-4 text-slate-400 group-hover:text-white group-hover:-translate-x-0.5 transition-transform" />
+              <ChevronLeft className="w-4 h-4 text-slate-300" />
             </button>
             <button
+              type="button"
               onClick={() => scroll('right')}
-              className="w-10 h-10 flex items-center justify-center bg-slate-900/50 hover:bg-slate-800 border border-white/5 rounded-xl transition-all group"
+              className="w-9 h-9 flex items-center justify-center bg-slate-900/70 hover:bg-slate-800 border border-white/10 rounded-xl transition-colors cursor-pointer"
               aria-label="Rolar para direita"
             >
-              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-white group-hover:translate-x-0.5 transition-transform" />
+              <ChevronRight className="w-4 h-4 text-slate-300" />
             </button>
             {hasMore && (
               <button
+                type="button"
                 onClick={() => {
                   const nextPage = page + 1;
                   setPage(nextPage);
                   loadHistory(nextPage, true);
                 }}
                 disabled={loading}
-                className="ml-2 px-6 py-2 bg-slate-900 hover:bg-slate-800 border border-white/5 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white transition-all disabled:opacity-50"
+                className="px-4 py-2 bg-slate-900/70 hover:bg-slate-800 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-300 hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {loading ? '...' : 'Mais'}
               </button>
@@ -366,60 +414,90 @@ export default function ContinueWatching() {
           </div>
         </div>
 
-        <div ref={emblaRef} className="overflow-hidden pb-6">
+        <div ref={emblaRef} className="overflow-hidden">
           <div className="flex gap-4">
-          {history.map((item) => {
-            const resumeLabel = formatWatchTime(item.resumeTime);
-            const progress = item.progress || (item.resumeTime && item.resumeDuration ? Math.floor((item.resumeTime / item.resumeDuration) * 100) : 0);
-            const sourceName = normalizeSourceName(item.resumeSource);
+            {history.map((item) => {
+              const resumeLabel = formatWatchTime(item.resumeTime);
+              const progress =
+                item.progress ||
+                (item.resumeTime && item.resumeDuration
+                  ? Math.floor((item.resumeTime / item.resumeDuration) * 100)
+                  : 0);
+              const sourceName = normalizeSourceName(item.resumeSource);
+              const cardImage = epThumbs[`${item.id}:${item.episode}`] || item.cover;
 
-            return (
-              <Link
-                key={`${item.id}-${item.episode}`}
-                href={`/player/${item.id}-${AniListAPI.slugify(item.title)}/${item.episode}`}
-                className="group relative flex-none w-[240px] md:w-[320px] aspect-[16/9] rounded-2xl overflow-hidden bg-slate-900 border border-white/5 hover:border-blue-500/50 transition-all shadow-xl snap-start"
-              >
-                <Image
-                  src={item.cover}
-                  alt={item.title}
-                  fill
-                  sizes="(max-width: 768px) 240px, 320px"
-                  className="object-cover group-hover:scale-110 transition-transform duration-500 brightness-75 group-hover:brightness-100"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-90" />
+              return (
+                <div
+                  key={`${item.id}-${item.episode}`}
+                  className="group relative flex-none w-[240px] sm:w-[290px] aspect-[16/9] rounded-2xl overflow-hidden bg-slate-900 border border-white/10 hover:border-blue-500/50 transition-colors snap-start"
+                >
+                  <Link
+                    href={`/player/${item.id}-${AniListAPI.slugify(item.title)}/${item.episode}`}
+                    className="block w-full h-full relative"
+                  >
+                    <Image
+                      src={cardImage}
+                      alt={`${item.title} - Episódio ${item.episode}`}
+                      fill
+                      unoptimized
+                      sizes="(max-width: 640px) 240px, 290px"
+                      className="object-cover group-hover:scale-105 transition-transform duration-500 brightness-75 group-hover:brightness-95"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#05080f] via-[#05080f]/30 to-black/30" />
 
-                {progress > 0 && (
-                  <div className="absolute left-0 right-0 bottom-0 h-1.5 bg-white/10 z-20">
-                    <div className="h-full bg-blue-500" style={{ width: `${Math.min(progress, 100)}%` }} />
-                  </div>
-                )}
-
-                <div className="absolute bottom-0 left-0 right-0 p-4">
-                  <h4 className="text-sm font-bold text-white line-clamp-1 mb-1 group-hover:text-blue-400 transition-colors">
-                    {item.title}
-                  </h4>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest flex items-center gap-1.5 min-w-0">
-                      {item.isFromAniList && <RefreshCw className="w-2.5 h-2.5 opacity-50 animate-spin" />}
-                      <Play className="w-2.5 h-2.5 fill-current" />
-                      {resumeLabel ? `Continuar EP ${item.episode} - ${resumeLabel}` : `Episodio ${item.episode}`}
-                    </span>
-                    {sourceName && (
-                      <span className="shrink-0 text-[8px] font-black uppercase tracking-widest text-white/50">
-                        {sourceName}
+                    {/* Badge do Episódio no topo esquerdo */}
+                    <div className="absolute top-2.5 left-2.5 z-20 flex items-center gap-1.5">
+                      <span className="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-black uppercase">
+                        EP {item.episode.toString().padStart(2, '0')}
                       </span>
-                    )}
-                  </div>
-                </div>
+                      {resumeLabel && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/75 border border-white/10 text-slate-200 text-[10px] font-bold">
+                          <Clock className="w-2.5 h-2.5 text-blue-400" />
+                          {resumeLabel}
+                        </span>
+                      )}
+                    </div>
 
-                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 backdrop-blur-[2px]">
-                  <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/40 scale-75 group-hover:scale-100 transition-transform">
-                    <Play className="w-5 h-5 text-white fill-current ml-0.5" />
-                  </div>
+                    {progress > 0 && (
+                      <div className="absolute left-0 right-0 bottom-0 h-1 bg-white/15 z-20">
+                        <div
+                          className="h-full bg-blue-500"
+                          style={{ width: `${Math.min(progress, 100)}%` }}
+                        />
+                      </div>
+                    )}
+
+                    <div className="absolute bottom-0 left-0 right-0 p-3.5 z-10">
+                      <h3 className="text-xs sm:text-sm font-bold text-white line-clamp-1 group-hover:text-blue-300 transition-colors">
+                        {item.title}
+                      </h3>
+                      <div className="flex items-center justify-between gap-2 mt-1">
+                        <span className="text-[10px] font-bold text-slate-300 inline-flex items-center gap-1">
+                          <Play className="w-2.5 h-2.5 fill-current text-blue-400" />
+                          {resumeLabel ? `Retomar em ${resumeLabel}` : `Continuar Episódio ${item.episode}`}
+                        </span>
+                        {sourceName && (
+                          <span className="shrink-0 text-[9px] font-bold uppercase text-slate-400">
+                            {sourceName}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </Link>
+
+                  {/* Botão remover do histórico */}
+                  <button
+                    type="button"
+                    onClick={(e) => handleRemoveItem(e, item.id)}
+                    aria-label={`Remover ${item.title} de Continuar Assistindo`}
+                    title="Remover do histórico"
+                    className="absolute top-2.5 right-2.5 z-30 w-7 h-7 rounded-lg bg-black/75 hover:bg-red-600 border border-white/15 text-slate-300 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-              </Link>
-            );
-          })}
+              );
+            })}
           </div>
         </div>
       </div>

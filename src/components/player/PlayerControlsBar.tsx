@@ -40,6 +40,7 @@ interface PlayerControlsBarProps {
   sources: EmbedSource[];
   activeSourceId: string;
   onSelectSource: (sourceId: string) => void;
+  serverHealth?: Record<string, 'green' | 'yellow' | 'red'>;
   showServerMenu: boolean;
   onToggleServerMenu: () => void;
   onCloseServerMenu: () => void;
@@ -71,6 +72,7 @@ export default function PlayerControlsBar({
   sources,
   activeSourceId,
   onSelectSource,
+  serverHealth = {},
   showServerMenu,
   onToggleServerMenu,
   onCloseServerMenu,
@@ -199,11 +201,19 @@ export default function PlayerControlsBar({
               <div className="p-1">
                 {sources.map((s) => {
                   const isSelected = s.id === activeSourceId;
+                  const health = serverHealth[s.id] || 'green';
+                  const healthTitle =
+                    health === 'red'
+                      ? 'Com falhas recentes (24h)'
+                      : health === 'yellow'
+                        ? 'Instável / lento'
+                        : 'Estável';
                   return (
                     <button
                       key={s.id}
                       type="button"
                       onClick={() => onSelectSource(s.id)}
+                      title={healthTitle}
                       className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${isSelected
                         ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -211,16 +221,13 @@ export default function PlayerControlsBar({
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span
-                          className={`w-2 h-2 rounded-full ${s.provider === 'streambetter'
-                            ? 'bg-emerald-400'
-                            : s.provider === 'embedplay'
-                              ? 'bg-amber-400'
-                              : s.provider === 'webtor'
-                                ? 'bg-indigo-400'
-                                : s.provider === 'maximaimg'
-                                  ? 'bg-cyan-400'
-                                  : 'bg-blue-500'
-                            }`}
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            health === 'red'
+                              ? 'bg-red-500'
+                              : health === 'yellow'
+                                ? 'bg-amber-400'
+                                : 'bg-emerald-400'
+                          }`}
                         />
                         <span className="truncate">{s.name}</span>
                       </div>

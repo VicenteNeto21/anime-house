@@ -1,62 +1,43 @@
-name: CI Pipeline
+name: CI - Quality & E2E Smoke
 
 on:
   push:
-    branches:
-      - main
-      - feature/*
+    branches: [main]
   pull_request:
-    branches:
-      - main
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+    branches: [main]
 
 jobs:
-  lint-and-typecheck:
-    name: Lint & Type Check
+  verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node.js 22 LTS
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: 'npm'
+          node-version: 20
+          cache: npm
 
-      - name: Install Dependencies
+      - name: Install dependencies
         run: npm ci
 
-      - name: TypeScript Type Check
+      - name: TypeScript check
         run: npx tsc --noEmit
 
-      - name: ESLint Check
+      - name: Lint
         run: npm run lint
         continue-on-error: true
 
-  build-and-verify:
-    name: Next.js Production Build
-    runs-on: ubuntu-latest
-    needs: lint-and-typecheck
-    env:
-      NEXT_TELEMETRY_DISABLED: 1
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - name: Unit tests (Vitest)
+        run: npm run test
 
-      - name: Setup Node.js 22 LTS
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: Install Dependencies
-        run: npm ci
-
-      - name: Build Application
-        env:
-          NODE_ENV: production
+      - name: Build Next.js
         run: npm run build
+        env:
+          SKIP_ENV_VALIDATION: 'true'
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright Smoke Tests
+        run: npm run test:e2e

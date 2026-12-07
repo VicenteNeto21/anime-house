@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     ".agent/**",
     "extractor/**",
+    "public/webtor-sdk.js",
   ]),
 ]);
 

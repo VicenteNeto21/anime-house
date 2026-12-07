@@ -9,6 +9,7 @@ import SearchModal from '@/components/search/SearchModal';
 import { ButtonLink } from '@/components/ui/Button';
 import { useSession, signOut } from 'next-auth/react';
 import { useChristmasTheme } from '@/hooks/useChristmasTheme';
+import NotificationsBell from '@/components/layout/NotificationsBell';
 import {
   Search,
   User,
@@ -23,8 +24,8 @@ import {
   List,
   Tags,
   Calendar,
-  Trophy,
   Camera,
+  Gift,
 } from 'lucide-react';
 
 export default function Navbar() {
@@ -54,17 +55,6 @@ export default function Navbar() {
     await signOut({ callbackUrl: '/' });
   };
 
-  const getCurrentSeason = () => {
-    const month = new Date().getMonth();
-    if (month < 3) return 'WINTER';
-    if (month < 6) return 'SPRING';
-    if (month < 9) return 'SUMMER';
-    return 'FALL';
-  };
-
-  const currentYear = new Date().getFullYear();
-  const currentSeason = getCurrentSeason();
-
   const desktopLinks = [
     { href: '/', label: 'Início' },
     { href: '/noticias', label: 'Notícias' },
@@ -72,8 +62,7 @@ export default function Navbar() {
     { href: '/generos', label: 'Gêneros' },
     { href: '/calendario', label: 'Calendário' },
     { href: '/buscar-cena', label: 'Buscar Cena' },
-    { href: '/lista?sort=POPULARITY_DESC', label: 'Top 100' },
-    { href: `/lista?year=${currentYear}&season=${currentSeason}`, label: 'Temporada' },
+    { href: '/natal', label: 'Natal & Ano Novo' },
   ];
 
   const mobileNavLinks = [
@@ -83,7 +72,7 @@ export default function Navbar() {
     { href: '/generos', label: 'Gêneros', icon: Tags },
     { href: '/calendario', label: 'Calendário', icon: Calendar },
     { href: '/buscar-cena', label: 'Buscar Cena', icon: Camera },
-    { href: '/lista?sort=POPULARITY_DESC', label: 'Top 100', icon: Trophy },
+    { href: '/natal', label: 'Natal & Ano Novo', icon: Gift },
     ...(user
       ? [{ href: '/perfil', label: 'Meu Perfil', icon: User }]
       : [{ href: '/login', label: 'Entrar / Criar Conta', icon: LogIn }]),
@@ -126,12 +115,17 @@ export default function Navbar() {
               >
                 HOUSE
               </span>
-              {isChristmas && (
-                <span className="hidden sm:inline-flex items-center px-2 py-0.5 ml-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[9px] font-black uppercase tracking-widest text-emerald-300">
-                  Natal
-                </span>
-              )}
             </Link>
+
+            {isChristmas && (
+              <Link
+                href="/natal"
+                className="hidden sm:inline-flex items-center px-2.5 py-0.5 -ml-4 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[9px] font-black uppercase tracking-widest text-emerald-300 transition-colors"
+                title="Abrir Especial de Natal & Fim de Ano"
+              >
+                Natal
+              </Link>
+            )}
 
             <div className="hidden lg:flex items-center gap-6 text-[11px] font-black uppercase tracking-widest text-slate-400">
               {desktopLinks.map((link) => (
@@ -164,6 +158,7 @@ export default function Navbar() {
                   Ctrl+K
                 </span>
               </button>
+              <NotificationsBell />
             </div>
 
             {status === 'loading' ? (

@@ -715,7 +715,15 @@ export default async function AnimeDetailsPage({
             )}
 
             {/* 4.5 Árvore de Relações / Franquia */}
-            <AnimeRelationsTree relations={anime.relations} />
+            <AnimeRelationsTree
+              relations={anime.relations}
+              currentAnime={{
+                id: anime.id,
+                title: anime.title,
+                format: anime.format,
+                year: anime.year,
+              }}
+            />
 
             {/* 5. Personagens e Elenco */}
             {anime.characters && anime.characters.length > 0 && (
@@ -825,7 +833,11 @@ export default async function AnimeDetailsPage({
             </Suspense>
 
             <Suspense fallback={<ExtraSectionSkeleton title="Guia Canon e Fillers" />}>
-              <FillerGuideSection malId={anime.malId} />
+              <FillerGuideSection
+                malId={anime.malId}
+                animeId={anime.id}
+                animeTitle={anime.title}
+              />
             </Suspense>
 
             <Suspense fallback={<ExtraSectionSkeleton title="Galeria de Cenas" />}>

@@ -3,6 +3,8 @@
 import { useQueryStates, parseAsString } from 'nuqs';
 import { AniListAPI } from '@/lib/api';
 import { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import {
   Search,
   LayoutGrid,
@@ -17,6 +19,7 @@ import {
   Mic,
   Trophy,
   RotateCcw,
+  Dices,
 } from 'lucide-react';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Dropdown from '@/components/ui/Dropdown';
@@ -26,6 +29,8 @@ interface ListFiltersProps {
 }
 
 export default function ListFilters({ genres }: ListFiltersProps) {
+  const router = useRouter();
+  const [isSpinningRandom, setIsSpinningRandom] = useState(false);
   const [filters, setFilters] = useQueryStates(
     {
       genre: parseAsString.withDefault(''),
@@ -97,6 +102,47 @@ export default function ListFilters({ genres }: ListFiltersProps) {
       page: null,
       view: currentView === 'list' ? 'list' : null,
     });
+  };
+
+  const handleSurpriseMe = async () => {
+    if (isSpinningRandom) return;
+    setIsSpinningRandom(true);
+    try {
+      const randomPage = Math.floor(Math.random() * 3) + 1;
+      const effectiveYear = currentYear ? parseInt(currentYear, 10) : undefined;
+      let { media } = await AniListAPI.browse({
+        genre: currentGenre || undefined,
+        sort: currentSort || 'SCORE_DESC',
+        year: effectiveYear,
+        season: (currentSeason || undefined) as any,
+        status: (currentStatus || undefined) as any,
+        search: currentSearch || undefined,
+        page: randomPage,
+        perPage: 20,
+      });
+
+      if (!media || media.length === 0) {
+        const fallback = await AniListAPI.browse({
+          genre: currentGenre || undefined,
+          sort: 'SCORE_DESC',
+          page: 1,
+          perPage: 20,
+        });
+        media = fallback.media;
+      }
+
+      if (media && media.length > 0) {
+        const picked = media[Math.floor(Math.random() * media.length)];
+        toast.success(`Sorteado: ${picked.title}`);
+        router.push(`/anime/${picked.id}`);
+      } else {
+        toast.error('Nenhum anime encontrado com esses filtros para sortear.');
+      }
+    } catch {
+      toast.error('Não foi possível sortear um anime agora.');
+    } finally {
+      setIsSpinningRandom(false);
+    }
   };
 
   const sortOptions = [
@@ -239,12 +285,23 @@ export default function ListFilters({ genres }: ListFiltersProps) {
           <button
             type="button"
             onClick={clearAllFilters}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer ml-auto sm:ml-1"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer sm:ml-1"
           >
             <RotateCcw className="w-3 h-3" />
             Limpar filtros
           </button>
         )}
+
+        <button
+          type="button"
+          onClick={handleSurpriseMe}
+          disabled={isSpinningRandom}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-indigo-300 hover:text-white transition-colors cursor-pointer ml-auto disabled:opacity-60"
+          title="Sortear um anime aleatório respeitando os filtros atuais"
+        >
+          <Dices className={`w-3.5 h-3.5 ${isSpinningRandom ? 'animate-spin' : ''}`} />
+          {isSpinningRandom ? 'Sorteando...' : 'Me surpreenda'}
+        </button>
       </div>
     </div>
   );

@@ -11,6 +11,7 @@ import {
   Database,
   Keyboard,
   Download,
+  Upload,
   Trash2,
   RotateCcw,
   LogOut,
@@ -223,6 +224,7 @@ export default function SettingsPage() {
   };
   const [historyCount, setHistoryCount] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const [christmasEnabled, setChristmasEnabled] = useState(true);
   const [christmasSeason, setChristmasSeason] = useState(false);
 
@@ -257,20 +259,84 @@ export default function SettingsPage() {
   };
 
   const handleExportHistory = () => {
-    const items = WatchHistory.getAll();
-    if (items.length === 0) {
-      toast.info('Seu histórico está vazio');
+    const history = WatchHistory.getAll();
+    let favorites: unknown[] = [];
+    let playerStore: unknown = null;
+    try {
+      const favRaw = localStorage.getItem('ah_local_favorites');
+      if (favRaw) favorites = JSON.parse(favRaw);
+      const storeRaw = localStorage.getItem('ah_player_store');
+      if (storeRaw) playerStore = JSON.parse(storeRaw);
+    } catch {
+      // Ignore parse errors
+    }
+
+    if (history.length === 0 && favorites.length === 0 && !playerStore) {
+      toast.info('Nenhum progresso local salvo para exportar');
       return;
     }
 
-    const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      history,
+      favorites,
+      playerStore,
+    };
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `anime-house-historico-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `anime-house-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success(`${items.length} registro(s) exportado(s)`);
+    toast.success(`Backup exportado (${history.length} histórico, ${favorites.length} favoritos)`);
+  };
+
+  const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as
+        | unknown[]
+        | {
+            history?: unknown[];
+            favorites?: unknown[];
+            playerStore?: unknown;
+          };
+
+      let restoredHistoryCount = 0;
+
+      if (Array.isArray(parsed)) {
+        localStorage.setItem('ah_watch_history', JSON.stringify(parsed));
+        restoredHistoryCount = parsed.length;
+      } else if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed.history)) {
+          localStorage.setItem('ah_watch_history', JSON.stringify(parsed.history));
+          restoredHistoryCount = parsed.history.length;
+        }
+        if (Array.isArray(parsed.favorites)) {
+          localStorage.setItem('ah_local_favorites', JSON.stringify(parsed.favorites));
+        }
+        if (parsed.playerStore && typeof parsed.playerStore === 'object') {
+          localStorage.setItem('ah_player_store', JSON.stringify(parsed.playerStore));
+        }
+      } else {
+        toast.error('Arquivo de backup inválido.');
+        return;
+      }
+
+      setHistoryCount(WatchHistory.getAll().length);
+      window.dispatchEvent(new CustomEvent('ah-history-update'));
+      window.dispatchEvent(new Event('storage'));
+      toast.success(`Backup restaurado (${restoredHistoryCount} itens no histórico)!`);
+    } catch {
+      toast.error('Não foi possível ler o arquivo JSON de backup.');
+    }
   };
 
   const handleClearHistory = () => {
@@ -295,8 +361,8 @@ export default function SettingsPage() {
   const isAuthenticated = status === 'authenticated' && Boolean(session?.user);
 
   return (
-    <main className="min-h-screen bg-[#05080f] py-10 md:py-14">
-      <div className="container mx-auto px-4 lg:px-8 max-w-4xl">
+    <main className="min-h-screen bg-[#05080f] pt-24 pb-16">
+      <div className="container mx-auto px-4 lg:px-8">
         <div className="mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-blue-400 mb-2">
@@ -573,18 +639,34 @@ export default function SettingsPage() {
                   Histórico de Exibição ({historyCount} {historyCount === 1 ? 'anime' : 'animes'})
                 </p>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Exporte um backup em JSON ou limpe os registros salvos no navegador.
+                  Exporte ou restaure seu histórico, favoritos e servidores preferidos em JSON.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
+                <input
+                  ref={importInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={handleImportBackup}
+                  className="hidden"
+                  aria-label="Selecionar arquivo JSON de backup"
+                />
                 <button
                   type="button"
                   onClick={handleExportHistory}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white transition-colors cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  Exportar JSON
+                  Exportar Backup
+                </button>
+                <button
+                  type="button"
+                  onClick={() => importInputRef.current?.click()}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600/35 border border-blue-500/30 text-xs font-semibold text-blue-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Importar JSON
                 </button>
                 <button
                   type="button"

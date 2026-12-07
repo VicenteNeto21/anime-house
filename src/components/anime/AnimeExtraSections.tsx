@@ -133,10 +133,18 @@ export async function ThemesSection({
   return <AnimeThemes themes={themes} animeTitle={animeTitle} />;
 }
 
-export async function FillerGuideSection({ malId }: { malId?: number }) {
+export async function FillerGuideSection({
+  malId,
+  animeId,
+  animeTitle,
+}: {
+  malId?: number;
+  animeId?: string | number;
+  animeTitle?: string;
+}) {
   if (!malId) return null;
   const guide = await getAnimeEpisodeGuide(malId);
-  return <AnimeFillerGuide guide={guide} />;
+  return <AnimeFillerGuide guide={guide} animeId={animeId} animeTitle={animeTitle} />;
 }
 
 export async function ScreenshotsSection({

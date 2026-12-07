@@ -31,7 +31,7 @@ export default function AnimeCard({ anime, priority = false }: AnimeCardProps) {
   return (
     <Link
       href={`/anime/${anime.id}`}
-      className="group relative aspect-[2/3] overflow-hidden rounded-xl bg-slate-900 border border-white/5 hover:border-blue-500/40 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      className="block w-full group relative aspect-[2/3] overflow-hidden rounded-xl bg-slate-900 border border-white/5 hover:border-blue-500/40 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
     >
       <Image
         src={anime.poster}

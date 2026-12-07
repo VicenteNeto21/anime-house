@@ -333,6 +333,20 @@ export default function PlayerClient({
     syncAniList();
   }, [anime.id, currentEp]);
 
+  // 6.5 Termômetro de Servidores (reportes 24h)
+  const { data: serverHealthData } = useQuery<{
+    health?: Record<string, 'green' | 'yellow' | 'red'>;
+  }>({
+    queryKey: ['server-health'],
+    staleTime: 2 * 60 * 1000,
+    queryFn: async () => {
+      const res = await fetch('/api/report');
+      if (!res.ok) return { health: {} };
+      return res.json();
+    },
+  });
+  const serverHealth = serverHealthData?.health || {};
+
   // 6. AniSkip com initialData vindo do servidor
   const { data: aniskip = initialAniskip } = useQuery<SkipTime[]>({
     queryKey: ['aniskip', anime.malId, currentEp],
@@ -437,7 +451,14 @@ export default function PlayerClient({
       const currentId = currentSource?.id || activeSource;
       triedBestPlayersRef.current.add(currentId);
 
+      const healthScore = (id: string) => {
+        const h = serverHealth[id];
+        return h === 'red' ? 2 : h === 'yellow' ? 1 : 0;
+      };
+
       const ordered = [...displaySources].sort((a, b) => {
+        const hDiff = healthScore(a.id) - healthScore(b.id);
+        if (hDiff !== 0) return hDiff;
         const idxA = BEST_PLAYER_ORDER.indexOf(a.id);
         const idxB = BEST_PLAYER_ORDER.indexOf(b.id);
         return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
@@ -635,6 +656,7 @@ export default function PlayerClient({
               sources={displaySources}
               activeSourceId={currentSource?.id || activeSource}
               onSelectSource={handleSourceChange}
+              serverHealth={serverHealth}
               showServerMenu={showServerMenu}
               onToggleServerMenu={() => setShowServerMenu(!showServerMenu)}
               onCloseServerMenu={() => setShowServerMenu(false)}

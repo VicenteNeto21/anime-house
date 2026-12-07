@@ -15,13 +15,13 @@ interface Snowflake {
   opacity: number;
 }
 
-const SNOWFLAKES: Snowflake[] = Array.from({ length: 24 }, (_, i) => ({
+const SNOWFLAKES: Snowflake[] = Array.from({ length: 10 }, (_, i) => ({
   id: i,
-  left: `${((i * 41 + 7) % 98) + 1}%`,
-  size: (i % 3) + 2,
-  duration: `${8 + (i % 7) * 2}s`,
-  delay: `-${(i % 9) * 1.3}s`,
-  opacity: 0.22 + (i % 4) * 0.12,
+  left: `${((i * 41 + 7) % 94) + 3}%`,
+  size: (i % 2) + 2,
+  duration: `${10 + (i % 5) * 2}s`,
+  delay: `-${(i % 7) * 1.5}s`,
+  opacity: 0.2 + (i % 3) * 0.1,
 }));
 
 const GARLAND_COLORS = [
@@ -81,6 +81,7 @@ export default function ChristmasEdition() {
                 width: `${flake.size}px`,
                 height: `${flake.size}px`,
                 opacity: flake.opacity,
+                willChange: 'transform',
                 animation: `ah-snowfall ${flake.duration} linear ${flake.delay} infinite`,
               }}
             />

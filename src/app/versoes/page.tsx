@@ -20,9 +20,26 @@ interface VersionEntry {
 
 const VERSIONS: VersionEntry[] = [
   {
-    version: 'v6.0',
+    version: 'v6.1',
     tag: 'Atual',
     isCurrent: true,
+    title: 'Nova Home, Especial Natal com IA e Visual Renovado',
+    date: 'Dezembro 2026',
+    icon: Rocket,
+    summary:
+      'Renovação visual completa das principais páginas do portal, novas ferramentas de descoberta e curadoria de Natal & Ano Novo com inteligência artificial.',
+    changes: [
+      'Nova Home em estilo moderno com destaque animado da temporada atual em português, contagem de encerramento da temporada e carrosséis deslizáveis.',
+      'Continuar Assistindo aprimorado com a miniatura do episódio atual e opção rápida para remover itens do histórico.',
+      'Novas informações editoriais por episódio: selo Canon/Filler/Recap, sinopse anti-spoiler revelada sob clique, horários de abertura/encerramento e reações rápidas da comunidade.',
+      'Nova página Especial Natal & Ano Novo (/natal) com curadoria via inteligência artificial gratuita e consultor interativo de recomendações.',
+      'Páginas de Gêneros, Calendário, Lista de Animes, Buscar Cena e Notícias totalmente repaginadas, com tabela interativa de Fillers e guia "Em que Ordem Assistir?".',
+      'Sininho "Meus Animes Hoje" na barra superior, botão "Me surpreenda" no catálogo e backup completo (Exportar/Importar JSON) nas Configurações.',
+    ],
+  },
+  {
+    version: 'v6.0',
+    tag: 'Performance',
     title: 'Site Mais Rápido, Novo Visual de Natal e Mais Conteúdo',
     date: 'Dezembro 2026',
     icon: Rocket,

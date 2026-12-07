@@ -14,8 +14,8 @@ export default async function RecentSection({ page = 1 }: RecentSectionProps) {
 
   if (!activeAnimes || activeAnimes.length === 0) return null;
 
-  // Gerar dados para a paginação padronizada
-  const totalPages = pageInfo?.lastPage || 1;
+  // Gerar dados para a paginação padronizada (evita páginas profundas vazias após filtro)
+  const totalPages = Math.min(pageInfo?.lastPage || 1, 25);
   const current = pageInfo?.currentPage || 1;
 
   return (
