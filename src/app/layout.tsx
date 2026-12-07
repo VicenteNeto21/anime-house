@@ -57,8 +57,8 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <head>
-        <link rel="dns-prefetch" href="https://graphql.anilist.co" />
-        <link rel="dns-prefetch" href="https://webtor.io" />
+        <link rel="preconnect" href="https://s4.anilist.co" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://graphql.anilist.co" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
       </head>

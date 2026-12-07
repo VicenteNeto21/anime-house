@@ -1,12 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useHotkeys } from 'react-hotkeys-hook';
-import SearchModal from '@/components/search/SearchModal';
 import { ButtonLink } from '@/components/ui/Button';
+
+const SearchModal = dynamic(() => import('@/components/search/SearchModal'), {
+  ssr: false,
+});
 import { useSession, signOut } from 'next-auth/react';
 import { useChristmasTheme } from '@/hooks/useChristmasTheme';
 import NotificationsBell from '@/components/layout/NotificationsBell';
@@ -271,10 +275,12 @@ export default function Navbar() {
         </div>
       )}
 
-      <SearchModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-      />
+      {isSearchOpen && (
+        <SearchModal
+          isOpen={isSearchOpen}
+          onClose={() => setIsSearchOpen(false)}
+        />
+      )}
     </>
   );
 }

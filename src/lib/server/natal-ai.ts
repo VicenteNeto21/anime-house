@@ -30,18 +30,23 @@ function extractJsonArray(text: string): RawAiSuggestion[] {
 }
 
 async function queryPollinationsJson(prompt: string): Promise<RawAiSuggestion[]> {
-  try {
-    const url = `https://text.pollinations.ai/${encodeURIComponent(prompt)}?model=openai&seed=2512`;
-    const res = await fetch(url, {
-      signal: AbortSignal.timeout(6500),
-      next: { revalidate: 86400 },
-    });
-    if (!res.ok) return [];
-    const text = await res.text();
-    return extractJsonArray(text);
-  } catch {
-    return [];
+  const models = ['openai', 'mistral'];
+  for (const model of models) {
+    try {
+      const url = `https://text.pollinations.ai/${encodeURIComponent(prompt)}?model=${model}&seed=2512`;
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(6500),
+        next: { revalidate: 86400 },
+      });
+      if (!res.ok) continue;
+      const text = await res.text();
+      const parsed = extractJsonArray(text);
+      if (parsed.length > 0) return parsed;
+    } catch {
+      // Tenta o próximo modelo gratuito
+    }
   }
+  return [];
 }
 
 async function resolveTitlesOnAniList(

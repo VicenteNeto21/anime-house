@@ -181,5 +181,60 @@ export async function getAnimeMapping(anilistId: number | string): Promise<Anime
     }
   }
 
+  // Fallback: ARM API (kawaiioverflow/arm) quando o título ainda não consta no Fribb
+  try {
+    const armRes = await fetch(`https://arm.haglund.dev/api/v2/anilist?id=${numId}`, {
+      headers: { 'User-Agent': 'AnimeHouse/1.0' },
+      signal: AbortSignal.timeout(3000),
+      next: { revalidate: 86400 },
+    });
+    if (armRes.ok) {
+      const arm = (await armRes.json()) as {
+        mal?: number | null;
+        anidb?: number | null;
+        kitsu?: number | null;
+        themoviedb?: number | null;
+        thetvdb?: number | null;
+        imdb?: string | null;
+      };
+      if (arm && (arm.mal || arm.themoviedb || arm.anidb || arm.kitsu || arm.imdb)) {
+        const databases: ExternalDatabaseLink[] = [];
+        if (arm.thetvdb) {
+          databases.push({
+            id: 'tvdb',
+            name: 'TheTVDB',
+            url: `https://thetvdb.com/dereferrer/series/${arm.thetvdb}`,
+            domain: 'thetvdb.com',
+          });
+        }
+        if (arm.anidb) {
+          databases.push({
+            id: 'anidb',
+            name: 'AniDB',
+            url: `https://anidb.net/anime/${arm.anidb}`,
+            domain: 'anidb.net',
+          });
+        }
+        return {
+          anilistId: numId,
+          malId: arm.mal ?? null,
+          kitsuId: arm.kitsu ?? null,
+          tmdbId: arm.themoviedb ?? null,
+          tvdbId: arm.thetvdb ?? null,
+          anidbId: arm.anidb ?? null,
+          animePlanetId: null,
+          anisearchId: null,
+          livechartId: null,
+          imdbId: arm.imdb ?? null,
+          season: 1,
+          type: 'tv',
+          databases,
+        };
+      }
+    }
+  } catch {
+    // Fallback silencioso
+  }
+
   return null;
 }

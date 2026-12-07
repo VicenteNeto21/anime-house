@@ -21,6 +21,7 @@ export default function NotificationsBell() {
   const [open, setOpen] = useState(false);
   const [watchedIds, setWatchedIds] = useState<Set<string>>(new Set());
   const [nowSec, setNowSec] = useState(0);
+  const [idleReady, setIdleReady] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -45,10 +46,12 @@ export default function NotificationsBell() {
 
     syncLocal();
     const initTimer = window.setTimeout(() => setNowSec(Math.floor(Date.now() / 1000)), 0);
+    const idleTimer = window.setTimeout(() => setIdleReady(true), 2500);
     window.addEventListener('ah-history-update', syncLocal);
     window.addEventListener('storage', syncLocal);
     return () => {
       window.clearTimeout(initTimer);
+      window.clearTimeout(idleTimer);
       window.removeEventListener('ah-history-update', syncLocal);
       window.removeEventListener('storage', syncLocal);
     };
@@ -66,7 +69,7 @@ export default function NotificationsBell() {
 
   const { data: schedule = [] } = useQuery({
     queryKey: ['navbar-airing-schedule'],
-    enabled: watchedIds.size > 0,
+    enabled: watchedIds.size > 0 && (open || idleReady),
     staleTime: 15 * 60 * 1000,
     queryFn: () => AniListAPI.getAiringSchedule(),
   });

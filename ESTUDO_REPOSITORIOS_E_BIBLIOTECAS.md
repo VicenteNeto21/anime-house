@@ -16,13 +16,14 @@ Levantamento completo de **repositórios open-source no GitHub**, **APIs especia
 - [x] **1.5 Projetos & Referências Next.js (`animego`, `Next.js-animeAPI`, `Anime-Tracker`)** — Árvore da Franquia (`AnimeRelationsTree.tsx`), filtros via URL (`nuqs`), calendário semanal e sincronização AniList + MAL.
 - [x] **1.8 Sakugabooru & Animechan** — Clipes *sakuga* em `/anime/[id]` (`src/lib/sakugabooru.ts`, `AnimeSakuga.tsx`) e widget **Frase do Dia** traduzida para PT-BR na Home (`src/lib/animechan.ts`, `QuoteOfTheDay.tsx`).
 - [x] **1.9 Mappers Open-Source (`hianime-mapper` / `Anivexa-API`)** — Motor de *string similarity* (`src/lib/similarity.ts`) e mapper multi-fonte AniList → Episódios (`src/lib/server/episode-mapper.ts`) integrados em `/api/anizip`, `AnimeExtraSections.tsx`, `mangadex.ts` e `multiSource.ts`.
+- [x] **1.10 IA Gratuita & Novos Repositórios (`Pollinations.ai`, `Seanime`, `ARM`, `AniFiller`, `TorrServer`)** — `Pollinations.ai` integrado em `/natal` (`src/lib/server/natal-ai.ts` e `/api/natal-ai`), além de referências catalogadas para ARM, datasets de filler, danmaku e motores self-hosted de torrent.
 
 ### Bibliotecas NPM
-- [x] **UX & Busca:** `cmdk` (Command Palette `Ctrl+K`) • `nuqs` (filtros URL `/lista`) • `vaul` (Bottom Sheet mobile) • `embla-carousel-react` (`ContinueWatching.tsx`, `CalendarClient.tsx`) • `fuse.js` (busca fuzzy em `/perfil`)
-- [x] **Estado & PWA:** `@tanstack/react-query` (`Providers.tsx`, `TorrentModal.tsx`, AniSkip) • `zustand` (`usePlayerStore.ts`) • `@serwist/next` (`src/app/sw.ts`, `next.config.ts`)
+- [x] **UX & Busca:** `cmdk` (Command Palette `Ctrl+K`) • `nuqs` (filtros URL `/lista`) • `vaul` (Bottom Sheet mobile) • `embla-carousel-react` (`ContinueWatching.tsx`, `CalendarClient.tsx`, `HomeV2CarouselRow.tsx`) • `fuse.js` (busca fuzzy em `/perfil`)
+- [x] **Estado & PWA:** `@tanstack/react-query` (`Providers.tsx`, `TorrentModal.tsx`, AniSkip, Termômetro) • `zustand` (`usePlayerStore.ts` + memória por anime) • `@serwist/next` (`src/app/sw.ts`, `next.config.ts`)
 - [x] **Comunidade, Gráficos & SEO:** `@giscus/react` (`CommentsSection.tsx`) • `recharts` (`AnimeScoreChart.tsx`, `ProfileCharts.tsx`) • `@vercel/analytics` + `@vercel/speed-insights` • `next/og` (`opengraph-image.tsx`)
-- [x] **Player & Legendas:** `@vidstack/react` (`VidstackPlayer.tsx`) • `assjs` (`AssSubtitleOverlay.tsx`) • `react-hotkeys-hook` (`Navbar.tsx` e `player/[id]/[ep]/page.tsx`)
-- [x] **Segurança & SEO Tipado:** `@upstash/ratelimit` (`src/lib/server/ratelimit.ts`) • `@t3-oss/env-nextjs` (`src/env.ts`) • `schema-dts` (`src/app/anime/[id]/page.tsx`) — *Restam: `vitest`, `@playwright/test`, `@next/bundle-analyzer`*
+- [x] **Player & Legendas:** `@vidstack/react` (`VidstackPlayer.tsx`) • `assjs` (`AssSubtitleOverlay.tsx`) • `react-hotkeys-hook` (`Navbar.tsx` e players)
+- [x] **Segurança, SEO Tipado & Testes:** `@upstash/ratelimit` (`src/lib/server/ratelimit.ts`) • `@t3-oss/env-nextjs` (`src/env.ts`) • `schema-dts` (`src/app/anime/[id]/page.tsx`) • `vitest` (`vitest.config.ts`) • `@playwright/test` (`playwright.config.ts`, `e2e/smoke.spec.ts`, `.github/workflows/ci.yml`) • `@next/bundle-analyzer` (`next.config.ts` + `npm run analyze`) — **100% do checklist concluído!**
 
 ---
 
@@ -82,6 +83,28 @@ Estes projetos públicos elevam o **Anime House** muito além de um catálogo co
 - [`animemandir/hianime-mapper`](https://github.com/animemandir/hianime-mapper), [`walterwhite-69/Anivexa-API`](https://github.com/walterwhite-69/Anivexa-API), [`shafat-96/anime-mapper`](https://github.com/shafat-96/anime-mapper), [`ghoshRitesh12/aniwatch-api`](https://github.com/ghoshRitesh12/aniwatch-api), [`anibridge/anibridge-mappings`](https://github.com/anibridge/anibridge-mappings) e [`Goldenfreddy0703/Otaku-Mappings`](https://github.com/Goldenfreddy0703/Otaku-Mappings): referências de *string similarity*, mapeamento de temporadas/episódios e agregação AniList → listas de episódios.
 - **Como foi usado no Anime House:** Criado motor de similaridade (`src/lib/similarity.ts` com Sørensen-Dice + Levenshtein + normalização de temporadas) e mapper multi-fonte AniList → Episódios (`src/lib/server/episode-mapper.ts` com cascata **Ani.zip → TMDB PT-BR → Jikan/MAL paginado → Kitsu paginado → `@consumet/extensions` Hianime**) integrados em `/api/anizip`, `AnimeExtraSections.tsx`, `mangadex.ts` e `multiSource.ts`.
 
+### 🆕 1.10 Novos Repositórios Descobertos no GitHub (IA Gratuita, Portais Next.js, ARM, Fillers & Self-Hosted)
+- **IA Gratuita sem Chave (`Pollinations.ai` & Diretórios):**
+  - `Pollinations.ai` (`text.pollinations.ai`) — ✅ **Implementado** em `src/lib/server/natal-ai.ts` e `/api/natal-ai` para curadoria automática e consultor interativo em `/natal`.
+  - [`IdoY12/awesome-free-ai-apis`](https://github.com/IdoY12/awesome-free-ai-apis) e [`ClawLabsAI/free-ai-models`](https://github.com/ClawLabsAI/free-ai-models): listas atualizadas de APIs LLM gratuitas (fallback de IA sem custo).
+- **Portais Next.js / TypeScript de Referência:**
+  - [`5rahim/seanime`](https://github.com/5rahim/seanime) — Servidor/app completo de animes e mangás com integração profunda AniList/MAL.
+  - [`DevanAbinaya/Ani-Moopa`](https://github.com/DevanAbinaya/Ani-Moopa) — Portal Next.js + Tailwind + AniList + PWA.
+  - [`Samyc2002/AnimeTracker`](https://github.com/Samyc2002/AnimeTracker) e [`aniplaynow/airin`](https://github.com/aniplaynow/airin) — Referências de fallback multi-provedor, agenda semanal e rastreamento por episódio.
+  - [`aniteams/AniTeams`](https://github.com/aniteams/AniTeams) e [`CarlosEspinosa88/itti-digital-animes`](https://github.com/CarlosEspinosa88/itti-digital-animes) — Referências em Next.js + Tailwind + AniList para listagens sazonais e filtros rápidos.
+- **SDKs Unificados & Wrappers de Anime (TypeScript):**
+  - [`hexxt-git/anime-sdk`](https://github.com/hexxt-git/anime-sdk) — SDK unificado para AniList, Kitsu e MAL/Jikan com cache embutido e controle de rate-limit.
+  - [`firrthecreator/myanimelist-wrapper`](https://github.com/firrthecreator/myanimelist-wrapper) — Wrapper zero-dependência e type-safe para Jikan/MAL com cache e *request batching*.
+- **ARM, Fillers, AniSkip & Danmaku:**
+  - [`kawaiioverflow/arm`](https://github.com/kawaiioverflow/arm) (`arm.haglund.dev/api/v2/anilist`) — ✅ **Implementado** como fallback automático em `src/lib/server/anime-mapping.ts` quando um anime recente ainda não entrou no `Fribb/anime-lists`.
+  - [`nattadasu/animeApi`](https://github.com/nattadasu/animeApi) — Referência de mapeamento relacional entre MAL, AniList, Annict e Syoboi.
+  - [`AniraTeam/AniFiller`](https://github.com/AniraTeam/AniFiller) e [`mesalilac/animefillerlist-api`](https://github.com/mesalilac/animefillerlist-api) — Datasets estruturados de Canon/Filler para complementar a Jikan API no `AnimeFillerGuide.tsx`.
+  - [`aniskip/aniskip-api`](https://github.com/aniskip/aniskip-api) — API oficial que alimenta nossos horários de Abertura/Encerramento.
+  - [`zsxsoft/danmu-server`](https://github.com/zsxsoft/danmu-server) — Referência para comentários sincronizados por segundo (*Danmaku*) via WebSocket no player.
+- **Motores Self-Hosted de Torrent (para quando reativarmos o Torrent):**
+  - [`webtor-io/self-hosted`](https://github.com/webtor-io/self-hosted) — Container Docker oficial do Webtor (Go + FFmpeg) para eliminar bloqueios do servidor público `webtor.io`.
+  - [`YouROK/TorrServer`](https://github.com/YouROK/TorrServer), [`aculix/bitplay`](https://github.com/aculix/bitplay) e [`stremio-native/stream-server`](https://github.com/stremio-native/stream-server) — Servidores leves em Go/Rust que convertem `magnet:` em HTTP/HLS com suporte a `.mkv`, HEVC e legendas.
+
 ---
 
 ## 2. 📦 Novas Bibliotecas NPM para Agregar ao Site
@@ -103,6 +126,9 @@ Todas as bibliotecas abaixo são leves, compatíveis com **Next.js 16 + React 19
 | **TanStack Query** | [`TanStack/query`](https://github.com/TanStack/query) | Cache client-side inteligente com *stale-while-revalidate* para buscas no modal de torrent e AniSkip sem refetch repetido. | ✅ Implementado |
 | **Zustand** | [`pmndrs/zustand`](https://github.com/pmndrs/zustand) | Estado global enxuto com persistência automática (`persist` middleware) para preferências do player (volume, servidor preferido, modo teatro, qualidade). | ✅ Implementado |
 | **Serwist (`@serwist/next`)** | [`serwist/serwist`](https://github.com/serwist/serwist) | Sucessor moderno do `next-pwa` para Next.js App Router. Transforma o `manifest.json` em **PWA completo com Service Worker** e cache offline de interface. | ✅ Implementado |
+| **BProgress** | `bprogress` (`@bprogress/next`) | Barra de progresso fina no topo da tela para transições de rota no Next.js App Router, dando feedback instantâneo ao clicar em links. | ✅ Implementado |
+| **ThumbHash** | `thumbhash` / `nextjs-thumbhash` | Gera placeholders ultracompactos (~24–28 bytes) para `next/image`, reduzindo layout shift e acelerando o carregamento visual dos pôsteres. | 📋 Planejado *(Velocidade)* |
+| **BlurHash** | [`woltapp/blurhash`](https://github.com/woltapp/blurhash) | Placeholders desfocados em string para capas de anime (decodificar em resolução baixa, ex.: `32x32`, para não pesar na thread principal). | 📋 Planejado *(Alternativa)* |
 
 ### ✅ 2.3 Comunidade, Gráficos & SEO — **Implementado**
 | Biblioteca | Pacote NPM / GitHub | Para que serve no Anime House | Status |
@@ -129,9 +155,9 @@ Todas as bibliotecas abaixo são leves, compatíveis com **Next.js 16 + React 19
 ### 🧪 2.6 Testes Automatizados & Auditoria de Performance
 | Biblioteca | Pacote NPM / GitHub | Para que serve no Anime House | Prioridade |
 | :--- | :--- | :--- | :--- |
-| **Vitest + Testing Library** | [`vitest-dev/vitest`](https://github.com/vitest-dev/vitest) | Testes unitários rápidos para funções críticas (`anime-mapping.ts`, `magnet.ts`, `embeds.ts`, `Pagination.tsx`, `/api/report`). | 🧪 Alta (Roadmap) |
-| **Playwright** | [`microsoft/playwright`](https://github.com/microsoft/playwright) (`@playwright/test`) | Testes E2E em navegador real para garantir que Home, Lista, `/anime/[id]`, Player e Mobile não quebrem após deploys. | 🧪 Alta (Roadmap) |
-| **Bundle Analyzer** | `@next/bundle-analyzer` | Gera mapa visual do peso de cada dependência no bundle client-side (`ANALYZE=true npm run build`) para manter o carregamento leve. | ⚡ Média |
+| **Vitest** | [`vitest-dev/vitest`](https://github.com/vitest-dev/vitest) | Testes unitários rápidos para funções críticas (`magnet.ts`, `embeds.ts`, `similarity.ts`). | ✅ Implementado |
+| **Playwright** | [`microsoft/playwright`](https://github.com/microsoft/playwright) (`@playwright/test`) | Testes E2E em navegador real (`e2e/smoke.spec.ts` + `.github/workflows/ci.yml`) cobrindo Home, Lista, Natal, `/anime/[id]` e Player. | ✅ Implementado |
+| **Bundle Analyzer** | `@next/bundle-analyzer` | Gera mapa visual do peso de cada dependência no bundle client-side (`npm run analyze`) para manter o carregamento leve. | ✅ Implementado |
 
 ---
 

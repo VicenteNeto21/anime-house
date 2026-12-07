@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SessionProvider } from 'next-auth/react';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
+import { ProgressProvider } from '@bprogress/next/app';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -33,7 +34,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <NuqsAdapter>
-        <SessionProvider>{children}</SessionProvider>
+        <ProgressProvider
+          height="3px"
+          color="#3b82f6"
+          options={{ showSpinner: false }}
+          shallowRouting
+        >
+          <SessionProvider>{children}</SessionProvider>
+        </ProgressProvider>
       </NuqsAdapter>
     </QueryClientProvider>
   );
