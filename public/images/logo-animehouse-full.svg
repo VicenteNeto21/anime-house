@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" width="640" height="160" fill="none">
+  <defs>
+    <radialGradient id="ahFullGlow" cx="15%" cy="50%" r="40%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#05080f" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ahFullBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+  </defs>
+
+  <!-- Card fundo -->
+  <rect x="4" y="4" width="632" height="152" rx="28" fill="#05080f" stroke="#ffffff" stroke-opacity="0.08" stroke-width="2" />
+  <rect x="4" y="4" width="632" height="152" rx="28" fill="url(#ahFullGlow)" />
+
+  <!-- Emblema reduzido à esquerda -->
+  <g transform="translate(24, 24) scale(0.21875)">
+    <rect x="8" y="8" width="496" height="496" rx="112" fill="#0b1120" stroke="#3b82f6" stroke-opacity="0.35" stroke-width="8" />
+    <path d="M84 226 L256 96 L428 226 L402 252 L256 140 L110 252 Z" fill="#ffffff" />
+    <path d="M128 258 L256 160 L384 258 L368 274 L256 188 L144 274 Z" fill="url(#ahFullBlue)" />
+    <rect x="148" y="274" width="38" height="128" rx="10" fill="#ffffff" />
+    <rect x="326" y="274" width="38" height="128" rx="10" fill="#ffffff" />
+    <path d="M214 274 L308 338 L214 402 Z" fill="url(#ahFullBlue)" />
+    <rect x="248" y="64" width="16" height="16" rx="4" transform="rotate(45 256 72)" fill="#3b82f6" />
+  </g>
+
+  <!-- Tipografia ANIME HOUSE -->
+  <text
+    x="164"
+    y="86"
+    font-family="'Archivo Black', 'Sora', system-ui, -apple-system, sans-serif"
+    font-size="46"
+    font-weight="900"
+    letter-spacing="2"
+    fill="#ffffff"
+  >
+    ANIME <tspan fill="#3b82f6">HOUSE</tspan>
+  </text>
+
+  <!-- Subtítulo discreto -->
+  <text
+    x="166"
+    y="116"
+    font-family="'Sora', system-ui, -apple-system, sans-serif"
+    font-size="13"
+    font-weight="700"
+    letter-spacing="5"
+    fill="#94a3b8"
+  >
+    PORTAL DE ANIMES
+  </text>
+</svg>

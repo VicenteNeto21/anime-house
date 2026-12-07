@@ -46,30 +46,46 @@ export default function ProfileHeader({ user, onLogout }: ProfileHeaderProps) {
 
             <div>
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-blue-600/15 border border-blue-500/20 text-[10px] font-bold uppercase tracking-widest text-blue-400 mb-2">
-                {user.isGoogleOnly ? 'Conta Google' : 'AniList Sincronizado'}
+                {user.provider === 'myanimelist'
+                  ? 'MyAnimeList Sincronizado'
+                  : user.isGoogleOnly
+                    ? 'Conta Google'
+                    : 'AniList Sincronizado'}
               </span>
               <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
                 Olá, {user.name}
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 mt-1">
                 {user.isGoogleOnly
-                  ? 'Conecte sua conta AniList para sincronizar sua biblioteca automaticamente.'
+                  ? 'Conecte sua conta AniList ou MyAnimeList para sincronizar sua biblioteca automaticamente.'
                   : 'Bem-vindo de volta ao seu espaço no Anime House.'}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-center">
-            {!user.isGoogleOnly && (
+            {user.provider === 'myanimelist' ? (
               <a
-                href={`https://anilist.co/user/${encodeURIComponent(user.name)}`}
+                href={`https://myanimelist.net/profile/${encodeURIComponent(user.name)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold uppercase tracking-wider text-slate-200 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2E51A2]/25 hover:bg-[#2E51A2]/40 border border-[#2E51A2]/40 text-[11px] font-bold uppercase tracking-wider text-blue-200 transition-colors"
               >
-                <span>AniList</span>
+                <span>MyAnimeList</span>
                 <ExternalLink className="w-3 h-3" />
               </a>
+            ) : (
+              !user.isGoogleOnly && (
+                <a
+                  href={`https://anilist.co/user/${encodeURIComponent(user.name)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold uppercase tracking-wider text-slate-200 transition-colors"
+                >
+                  <span>AniList</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )
             )}
             <ButtonLink href="/configuracoes" variant="secondary" size="sm">
               <Settings className="w-3.5 h-3.5" />

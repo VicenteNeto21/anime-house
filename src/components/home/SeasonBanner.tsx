@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { CalendarClock, ChevronRight, Sparkles } from 'lucide-react';
+import { usePlayerStore } from '@/stores/usePlayerStore';
+
+const emptySubscribe = () => () => {};
 
 interface SeasonStatus {
   key: 'WINTER' | 'SPRING' | 'SUMMER' | 'FALL';
@@ -53,12 +56,23 @@ function computeSeasonStatus(now = new Date()): SeasonStatus {
 }
 
 export default function SeasonBanner() {
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const showSeasonBanner = usePlayerStore((s) => s.showSeasonBanner);
   const [season, setSeason] = useState<SeasonStatus>(() => computeSeasonStatus());
 
   useEffect(() => {
+    if (!showSeasonBanner) return;
     const timer = setInterval(() => setSeason(computeSeasonStatus()), 60_000);
     return () => clearInterval(timer);
-  }, []);
+  }, [showSeasonBanner]);
+
+  if (!isClient || !showSeasonBanner) {
+    return null;
+  }
 
   return (
     <section className="container mx-auto px-4 lg:px-8 pt-6">

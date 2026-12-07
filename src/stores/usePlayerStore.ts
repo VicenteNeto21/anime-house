@@ -27,6 +27,7 @@ export interface PlayerStoreState {
   preferredServer: ServerPreference;
   quality: string;
   reducedMotion: boolean;
+  showSeasonBanner: boolean;
   isTheaterMode: boolean;
   isLightsOff: boolean;
   sidebarOpen: boolean;
@@ -49,6 +50,7 @@ export type PlayerPreferences = Pick<
   | 'preferredServer'
   | 'quality'
   | 'reducedMotion'
+  | 'showSeasonBanner'
 >;
 
 export const DEFAULT_PLAYER_PREFERENCES: PlayerPreferences = {
@@ -58,6 +60,7 @@ export const DEFAULT_PLAYER_PREFERENCES: PlayerPreferences = {
   preferredServer: 'auto',
   quality: 'Full HD (1080p)',
   reducedMotion: false,
+  showSeasonBanner: false,
 };
 
 export const usePlayerStore = create<PlayerStoreState>()(
@@ -92,6 +95,7 @@ export const usePlayerStore = create<PlayerStoreState>()(
         preferredServer: state.preferredServer,
         quality: state.quality,
         reducedMotion: state.reducedMotion,
+        showSeasonBanner: state.showSeasonBanner,
         isTheaterMode: state.isTheaterMode,
         sidebarOpen: state.sidebarOpen,
         volume: state.volume,

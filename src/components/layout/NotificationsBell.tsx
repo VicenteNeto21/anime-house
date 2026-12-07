@@ -127,7 +127,7 @@ export default function NotificationsBell() {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="relative flex items-center justify-center w-9 h-9 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+        className="relative flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
         aria-label="Meus animes com episódio hoje"
         aria-expanded={open}
         title="Meus Animes Hoje"
@@ -145,7 +145,7 @@ export default function NotificationsBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-3 w-72 sm:w-80 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-[120]">
+        <div className="fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-3 sm:w-80 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-[120]">
           <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between">
             <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">
               Meus Animes Hoje

@@ -4,7 +4,8 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { signIn, useSession } from 'next-auth/react';
+import { signIn, useSession, getProviders } from 'next-auth/react';
+import { toast } from 'sonner';
 import {
   ArrowRight,
   AlertCircle,
@@ -22,7 +23,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   OAuthSignin:
     'Não foi possível iniciar o login OAuth. Verifique se o Client ID e a URL de callback estão corretos.',
   OAuthCallback:
-    'Falha ao concluir o retorno do OAuth. Confira se a Redirect URI cadastrada no Google/AniList corresponde ao domínio atual.',
+    'Falha ao concluir o retorno do OAuth. Confira se a Redirect URI cadastrada no Google, AniList ou MyAnimeList corresponde ao domínio atual.',
   OAuthCreateAccount: 'Não foi possível criar sua sessão de conta.',
   Callback: 'Erro durante o redirecionamento de autenticação.',
   Default: 'Ocorreu um erro inesperado ao entrar. Tente novamente.',
@@ -33,7 +34,8 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const { status } = useSession();
 
-  const [loadingProvider, setLoadingProvider] = useState<'google' | 'anilist' | null>(null);
+  const [loadingProvider, setLoadingProvider] = useState<'google' | 'anilist' | 'myanimelist' | null>(null);
+  const [malConfigured, setMalConfigured] = useState<boolean | null>(null);
   const isGoogleDisabledInProd = process.env.NODE_ENV === 'production';
 
   const errorCode = searchParams.get('error');
@@ -43,12 +45,28 @@ function LoginContent() {
     : null;
 
   useEffect(() => {
+    getProviders()
+      .then((provs) => {
+        setMalConfigured(Boolean(provs?.myanimelist));
+      })
+      .catch(() => {
+        setMalConfigured(false);
+      });
+  }, []);
+
+  useEffect(() => {
     if (status === 'authenticated') {
       router.replace(callbackUrl);
     }
   }, [status, router, callbackUrl]);
 
-  const handleSignIn = async (provider: 'google' | 'anilist') => {
+  const handleSignIn = async (provider: 'google' | 'anilist' | 'myanimelist') => {
+    if (provider === 'myanimelist' && malConfigured === false) {
+      toast.error(
+        'MyAnimeList ainda não configurado no servidor. Adicione MAL_CLIENT_ID e MAL_CLIENT_SECRET nas variáveis de ambiente.'
+      );
+      return;
+    }
     setLoadingProvider(provider);
     try {
       await signIn(provider, { callbackUrl });
@@ -85,13 +103,13 @@ function LoginContent() {
               Sincronize sua biblioteca e estatísticas.
             </h1>
             <p className="text-sm text-slate-400 leading-relaxed">
-              Entre com sua conta Google ou AniList para salvar listas, favoritos, lembretes do calendário e acompanhar seu DNA de animes.
+              Entre com sua conta AniList, MyAnimeList ou Google para salvar listas, favoritos, lembretes do calendário e acompanhar seu DNA de animes.
             </p>
           </div>
 
           <ul className="space-y-3 mt-8 pt-6 border-t border-white/5 list-none pl-0">
             {[
-              { icon: RefreshCw, text: 'Sincronização em tempo real com sua conta AniList' },
+              { icon: RefreshCw, text: 'Sincronização em tempo real com AniList ou MyAnimeList' },
               { icon: CheckCircle2, text: 'Listas, notas e estatísticas no seu perfil' },
               { icon: ShieldCheck, text: 'Autenticação oficial OAuth 2.0 sem senhas armazenadas' },
             ].map((item, idx) => {
@@ -194,6 +212,34 @@ function LoginContent() {
                 </span>
               </span>
               {loadingProvider === 'anilist' ? (
+                <Loader2 className="w-4 h-4 animate-spin text-white" />
+              ) : (
+                <ArrowRight className="w-4 h-4 text-blue-200" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={loadingProvider !== null}
+              onClick={() => handleSignIn('myanimelist')}
+              className="w-full flex items-center justify-between px-6 py-4 rounded-2xl bg-[#2E51A2] hover:bg-[#3a62c2] text-white font-bold text-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            >
+              <span className="flex items-center gap-3.5">
+                <Image
+                  src="https://cdn.myanimelist.net/images/favicon.ico"
+                  alt="MyAnimeList"
+                  width={20}
+                  height={20}
+                  unoptimized
+                  className="w-5 h-5 shrink-0 rounded-sm"
+                />
+                <span>
+                  {loadingProvider === 'myanimelist'
+                    ? 'Conectando ao MyAnimeList...'
+                    : 'Entrar com MyAnimeList'}
+                </span>
+              </span>
+              {loadingProvider === 'myanimelist' ? (
                 <Loader2 className="w-4 h-4 animate-spin text-white" />
               ) : (
                 <ArrowRight className="w-4 h-4 text-blue-200" />

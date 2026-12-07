@@ -113,7 +113,7 @@ export default function PlayerControlsBar({
           type="button"
           onClick={onPrevEp}
           disabled={!hasPrev}
-          className="w-9 h-9 flex items-center justify-center bg-slate-800/80 border border-white/10 rounded-xl text-slate-300 hover:text-white hover:bg-slate-700/80 transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+          className="w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center bg-slate-800/80 border border-white/10 rounded-xl text-slate-300 hover:text-white hover:bg-slate-700/80 transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
           title="Episódio anterior (Tecla P)"
           aria-label="Episódio anterior"
         >
@@ -134,7 +134,7 @@ export default function PlayerControlsBar({
           type="button"
           onClick={onNextEp}
           disabled={!hasNext}
-          className="w-9 h-9 flex items-center justify-center bg-slate-800/80 border border-white/10 rounded-xl text-slate-300 hover:text-white hover:bg-slate-700/80 transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+          className="w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center bg-slate-800/80 border border-white/10 rounded-xl text-slate-300 hover:text-white hover:bg-slate-700/80 transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
           title="Próximo episódio (Tecla N)"
           aria-label="Próximo episódio"
         >
@@ -192,7 +192,13 @@ export default function PlayerControlsBar({
           </button>
 
           {showServerMenu && (
-            <div className="absolute bottom-full mb-2 left-0 w-64 bg-slate-900 border border-white/10 rounded-2xl py-2 z-50 max-h-80 overflow-y-auto">
+            <>
+              <div
+                className="sm:hidden fixed inset-0 bg-black/60 z-40"
+                onClick={onCloseServerMenu}
+                aria-hidden="true"
+              />
+              <div className="fixed inset-x-3 bottom-4 sm:absolute sm:inset-x-auto sm:bottom-full sm:mb-2 sm:left-0 sm:w-64 bg-slate-900 border border-white/10 rounded-2xl py-2 z-50 max-h-[65vh] sm:max-h-80 overflow-y-auto shadow-2xl">
               <div className="px-3 py-2 border-b border-white/5">
                 <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
                   Selecionar Servidor
@@ -243,7 +249,8 @@ export default function PlayerControlsBar({
                   );
                 })}
               </div>
-            </div>
+              </div>
+            </>
           )}
         </div>
       ) : sources.length === 1 ? (
@@ -326,7 +333,7 @@ export default function PlayerControlsBar({
         <button
           type="button"
           onClick={onOpenReportModal}
-          className="w-9 h-9 flex items-center justify-center bg-slate-800/80 border border-white/10 rounded-xl text-slate-300 hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-500/10 transition-colors cursor-pointer"
+          className="w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center bg-slate-800/80 border border-white/10 rounded-xl text-slate-300 hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-500/10 transition-colors cursor-pointer"
           title="Reportar problema neste episódio"
           aria-label="Reportar problema neste episódio"
         >
@@ -337,7 +344,7 @@ export default function PlayerControlsBar({
         <button
           type="button"
           onClick={onToggleLightsOff}
-          className={`w-9 h-9 flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${isLightsOff
+          className={`w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${isLightsOff
             ? 'bg-amber-500/20 text-amber-300 border-amber-400/40'
             : 'bg-slate-800/80 border-white/10 text-slate-300 hover:text-white hover:bg-slate-700/80'
             }`}
@@ -351,7 +358,7 @@ export default function PlayerControlsBar({
         <button
           type="button"
           onClick={onToggleTheaterMode}
-          className={`w-9 h-9 flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${isTheaterMode
+          className={`hidden sm:flex w-9 h-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${isTheaterMode
             ? 'bg-blue-600 text-white border-blue-500'
             : 'bg-slate-800/80 border-white/10 text-slate-300 hover:text-white hover:bg-slate-700/80'
             }`}

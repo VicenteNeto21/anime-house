@@ -70,7 +70,7 @@ function CustomDropdown<T extends string>({
   const selected = options.find((o) => o.value === value) || options[0];
 
   return (
-    <div ref={containerRef} className={`relative min-w-[220px] ${open ? 'z-50' : 'z-0'}`}>
+    <div ref={containerRef} className={`relative w-full sm:w-auto sm:min-w-[220px] ${open ? 'z-50' : 'z-0'}`}>
       <button
         type="button"
         aria-haspopup="listbox"
@@ -93,7 +93,7 @@ function CustomDropdown<T extends string>({
         <ul
           role="listbox"
           aria-label={label}
-          className="absolute right-0 mt-2 w-full min-w-[230px] z-50 bg-[#0b1120] border border-white/15 rounded-2xl shadow-2xl p-1.5 space-y-0.5"
+          className="absolute right-0 mt-2 w-full sm:min-w-[230px] z-50 bg-[#0b1120] border border-white/15 rounded-2xl shadow-2xl p-1.5 space-y-0.5"
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;
@@ -212,6 +212,7 @@ export default function SettingsPage() {
   const preferredServer = usePlayerStore((s) => s.preferredServer);
   const quality = usePlayerStore((s) => s.quality);
   const reducedMotion = usePlayerStore((s) => s.reducedMotion);
+  const showSeasonBanner = usePlayerStore((s) => s.showSeasonBanner);
   const setStoreSetting = usePlayerStore((s) => s.setSetting);
   const resetStoreDefaults = usePlayerStore((s) => s.resetDefaults);
   const settings: PlayerPreferences = {
@@ -221,6 +222,7 @@ export default function SettingsPage() {
     preferredServer,
     quality,
     reducedMotion,
+    showSeasonBanner,
   };
   const [historyCount, setHistoryCount] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -229,13 +231,15 @@ export default function SettingsPage() {
   const [christmasSeason, setChristmasSeason] = useState(false);
 
   useEffect(() => {
-    setHistoryCount(WatchHistory.getAll().length);
+    queueMicrotask(() => {
+      setHistoryCount(WatchHistory.getAll().length);
 
-    const isSeason = isChristmasSeason();
-    setChristmasSeason(isSeason);
-    if (isSeason) {
-      setChristmasEnabled(localStorage.getItem(CHRISTMAS_STORAGE_KEY) !== 'false');
-    }
+      const isSeason = isChristmasSeason();
+      setChristmasSeason(isSeason);
+      if (isSeason) {
+        setChristmasEnabled(localStorage.getItem(CHRISTMAS_STORAGE_KEY) !== 'false');
+      }
+    });
   }, []);
 
   const toggleChristmasEdition = () => {
@@ -575,6 +579,20 @@ export default function SettingsPage() {
                   checked={settings.reducedMotion}
                   onChange={() => updateSetting('reducedMotion', !settings.reducedMotion)}
                   label="Alternar Reduzir Animações"
+                />
+              </div>
+
+              <div className="p-6 flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-white">Banner de Temporada Atual (Home v2)</p>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Exibe o card com contagem regressiva e progresso da temporada atual na Home v2.
+                  </p>
+                </div>
+                <ToggleSwitch
+                  checked={settings.showSeasonBanner}
+                  onChange={() => updateSetting('showSeasonBanner', !settings.showSeasonBanner)}
+                  label="Alternar Banner de Temporada Atual"
                 />
               </div>
 

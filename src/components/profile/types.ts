@@ -32,6 +32,7 @@ export interface ProfileUser {
   name: string;
   avatar: { large: string };
   bannerImage?: string | null;
+  provider?: 'anilist' | 'myanimelist' | 'google';
   isGoogleOnly?: boolean;
   statistics?: {
     anime?: {
@@ -59,6 +60,7 @@ export interface ProfileUser {
 
 export interface MediaListEntry {
   id: number;
+  malId?: number;
   progress: number;
   score?: number;
   media: {

@@ -36,7 +36,7 @@ export default function HomeV2Client({ heroItems }: { heroItems: Anime[] }) {
   return (
     <section
       aria-label="Destaque Principal"
-      className="relative w-full h-[500px] sm:h-[540px] flex items-end overflow-hidden bg-[#05080f] border-b border-white/5"
+      className="relative w-full min-h-[460px] sm:min-h-[540px] flex items-end overflow-hidden bg-[#05080f] border-b border-white/5"
     >
       <AnimatePresence mode="wait">
         {backdrop && (
@@ -87,7 +87,7 @@ export default function HomeV2Client({ heroItems }: { heroItems: Anime[] }) {
         </>
       )}
 
-      <div className="container mx-auto px-4 lg:px-8 pt-28 pb-10 relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+      <div className="container mx-auto px-4 lg:px-8 pt-24 pb-8 sm:pt-28 sm:pb-10 relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
         <AnimatePresence mode="wait">
           <motion.div
             key={`content-${current.id}`}
@@ -120,14 +120,17 @@ export default function HomeV2Client({ heroItems }: { heroItems: Anime[] }) {
                   • {current.episodes} episódios
                 </span>
               )}
-              {current.genres?.slice(0, 3).map((g) => (
-                <span key={g} className="text-slate-200 text-[11px]">
+              {current.genres?.slice(0, 3).map((g, idx) => (
+                <span
+                  key={g}
+                  className={`text-slate-200 text-[11px] ${idx > 0 ? 'hidden sm:inline' : ''}`}
+                >
                   • {AniListAPI.maps.genres[g] || g}
                 </span>
               ))}
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-[1.05] line-clamp-2">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-[1.05] line-clamp-2">
               {current.title}
             </h1>
 
@@ -135,17 +138,17 @@ export default function HomeV2Client({ heroItems }: { heroItems: Anime[] }) {
               {cleanSynopsis(current.description)}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
               <Link
                 href={`/player/${current.id}/1`}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black uppercase tracking-wider transition-colors"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black uppercase tracking-wider transition-colors w-full sm:w-auto"
               >
                 <Play className="w-4 h-4 fill-current" />
                 Assistir Agora
               </Link>
               <Link
                 href={`/anime/${current.id}`}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition-colors backdrop-blur-sm"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition-colors backdrop-blur-sm w-full sm:w-auto"
               >
                 <Info className="w-4 h-4" />
                 Mais Informações

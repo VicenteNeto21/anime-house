@@ -134,10 +134,11 @@ export default function ProfilePage() {
 
   const queryKey = useMemo(
     () => [
-      'anilist-profile',
+      'profile-data',
+      sessionProvider || 'local',
       token || (session?.user?.name ? `session:${session.user.name}` : 'guest'),
     ],
-    [token, session?.user?.name]
+    [sessionProvider, token, session?.user?.name]
   );
 
   const buildGoogleFallback = useCallback((): ProfileQueryData | null => {
@@ -158,13 +159,25 @@ export default function ProfilePage() {
       },
       animeList: [],
     };
-  }, [session?.user]);
+  }, [session]);
 
   const { data: profileData, isLoading, isFetching } = useQuery<ProfileQueryData | null>({
     queryKey,
     enabled: status !== 'loading' && (Boolean(token) || Boolean(session?.user)),
     staleTime: 2 * 60 * 1000,
     queryFn: async () => {
+      if (sessionProvider === 'myanimelist') {
+        const res = await fetch('/api/mal/profile', { cache: 'no-store' });
+        if (!res.ok) {
+          if (res.status === 401) {
+            router.push('/login');
+            return null;
+          }
+          throw new Error('MAL_PROFILE_FETCH_FAILED');
+        }
+        return (await res.json()) as ProfileQueryData;
+      }
+
       // Se estiver logado apenas com Google (sem token AniList), usa perfil da sessão
       if ((!token || sessionProvider === 'google') && session?.user) {
         return buildGoogleFallback();
@@ -204,6 +217,25 @@ export default function ProfilePage() {
       newProgress: number;
       entryId?: number;
     }) => {
+      if (sessionProvider === 'myanimelist') {
+        const entry = profileData?.animeList
+          .flatMap((g) => g.entries)
+          .find((e) => e.media.id === vars.mediaId);
+        const malId = entry?.malId || vars.mediaId;
+        const res = await fetch('/api/mal/list', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            malId,
+            status: activeTab,
+            progress: vars.newProgress,
+          }),
+        });
+        if (!res.ok) throw new Error('MAL_PROGRESS_UPDATE_FAILED');
+        const json = (await res.json()) as { progress?: number };
+        return { SaveMediaListEntry: { progress: json.progress ?? vars.newProgress } };
+      }
+
       if (!token) throw new Error('Token ausente');
       return AniListAPI.saveMediaListEntry(
         vars.mediaId,
@@ -244,7 +276,11 @@ export default function ProfilePage() {
       if (context?.previous !== undefined) {
         queryClient.setQueryData(queryKey, context.previous);
       }
-      toast.error('Erro ao atualizar episódio na AniList.');
+      toast.error(
+        sessionProvider === 'myanimelist'
+          ? 'Erro ao atualizar episódio no MyAnimeList.'
+          : 'Erro ao atualizar episódio na AniList.'
+      );
     },
     onSettled: () => {
       setUpdatingId(null);
@@ -259,6 +295,25 @@ export default function ProfilePage() {
       score: number;
       entryId?: number;
     }) => {
+      if (sessionProvider === 'myanimelist') {
+        const entry = profileData?.animeList
+          .flatMap((g) => g.entries)
+          .find((e) => e.media.id === vars.mediaId);
+        const malId = entry?.malId || vars.mediaId;
+        const res = await fetch('/api/mal/list', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            malId,
+            status: activeTab,
+            progress: vars.progress,
+            score: vars.score,
+          }),
+        });
+        if (!res.ok) throw new Error('MAL_SCORE_UPDATE_FAILED');
+        return res.json();
+      }
+
       if (!token) throw new Error('Token ausente');
       return AniListAPI.saveMediaListEntry(
         vars.mediaId,
@@ -296,7 +351,11 @@ export default function ProfilePage() {
       if (context?.previous !== undefined) {
         queryClient.setQueryData(queryKey, context.previous);
       }
-      toast.error('Erro ao salvar nota na AniList.');
+      toast.error(
+        sessionProvider === 'myanimelist'
+          ? 'Erro ao salvar nota no MyAnimeList.'
+          : 'Erro ao salvar nota na AniList.'
+      );
     },
     onSettled: () => {
       setUpdatingId(null);

@@ -45,15 +45,13 @@ export interface AnimeMappingResult {
 }
 
 let cacheByAnilistId: Map<number, FribbAnimeItem> | null = null;
+let cacheByMalId: Map<number, number> | null = null;
 let lastFetchTime = 0;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 horas
 
-export async function getAnimeMapping(anilistId: number | string): Promise<AnimeMappingResult | null> {
-  const numId = Number(anilistId);
-  if (!numId || isNaN(numId)) return null;
-
+async function ensureFribbCache() {
   const now = Date.now();
-  if (!cacheByAnilistId || now - lastFetchTime > CACHE_TTL_MS) {
+  if (!cacheByAnilistId || !cacheByMalId || now - lastFetchTime > CACHE_TTL_MS) {
     try {
       const res = await fetch(
         'https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-mini.json',
@@ -65,19 +63,37 @@ export async function getAnimeMapping(anilistId: number | string): Promise<Anime
       );
       if (res.ok) {
         const items = (await res.json()) as FribbAnimeItem[];
-        const index = new Map<number, FribbAnimeItem>();
+        const anilistIndex = new Map<number, FribbAnimeItem>();
+        const malIndex = new Map<number, number>();
         for (const entry of items) {
           if (typeof entry.anilist_id === 'number') {
-            index.set(entry.anilist_id, entry);
+            anilistIndex.set(entry.anilist_id, entry);
+            if (typeof entry.mal_id === 'number') {
+              malIndex.set(entry.mal_id, entry.anilist_id);
+            }
           }
         }
-        cacheByAnilistId = index;
+        cacheByAnilistId = anilistIndex;
+        cacheByMalId = malIndex;
         lastFetchTime = now;
       }
     } catch (err) {
       console.warn('Falha ao atualizar base Fribb/anime-lists:', err);
     }
   }
+}
+
+export async function getAniListIdByMalId(malId: number): Promise<number | null> {
+  if (!malId || isNaN(malId)) return null;
+  await ensureFribbCache();
+  return cacheByMalId?.get(malId) ?? null;
+}
+
+export async function getAnimeMapping(anilistId: number | string): Promise<AnimeMappingResult | null> {
+  const numId = Number(anilistId);
+  if (!numId || isNaN(numId)) return null;
+
+  await ensureFribbCache();
 
   if (cacheByAnilistId) {
     const item = cacheByAnilistId.get(numId);

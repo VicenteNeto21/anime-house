@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <radialGradient id="ahGlow" cx="50%" cy="42%" r="52%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#05080f" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ahBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+  </defs>
+
+  <!-- Fundo arredondado -->
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="#05080f" stroke="#3b82f6" stroke-opacity="0.28" stroke-width="6" />
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#ahGlow)" />
+
+  <!-- Telhado japonês estilizado (gable roof com pontas elevadas) -->
+  <path
+    d="M84 226 L256 96 L428 226 L402 252 L256 140 L110 252 Z"
+    fill="#ffffff"
+  />
+  <!-- Friso azul sob o telhado -->
+  <path
+    d="M128 258 L256 160 L384 258 L368 274 L256 188 L144 274 Z"
+    fill="url(#ahBlue)"
+  />
+
+  <!-- Pilares da casa formando a base do monograma "H" -->
+  <rect x="148" y="274" width="38" height="128" rx="10" fill="#ffffff" />
+  <rect x="326" y="274" width="38" height="128" rx="10" fill="#ffffff" />
+
+  <!-- Travessa central + triângulo Play azul (estrela/play em negativo no centro da casa) -->
+  <path
+    d="M214 274 L308 338 L214 402 Z"
+    fill="url(#ahBlue)"
+  />
+  <!-- Pequeno brilho superior geométrico no topo do telhado -->
+  <rect x="248" y="64" width="16" height="16" rx="4" transform="rotate(45 256 72)" fill="#3b82f6" />
+</svg>
